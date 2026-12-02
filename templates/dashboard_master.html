@@ -1,0 +1,510 @@
+{% extends "base.html" %}
+{% block title %}Fábrica Master · Controle de Canal B2B &amp; B2C{% endblock %}
+{% block breadcrumb %}Controle de Canal B2B &amp; B2C{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <div class="eyebrow">PAINEL DA FÁBRICA (MASTER) · ARQUITETURA FINANCEIRA SEGREGADA</div>
+    <h1>Controle de Canal B2B &amp; B2C</h1>
+    <p>Saldos financeiros 100% separados: o caixa da Fábrica (B2B) nunca se mistura com os descontos de balcão das Lojas
+      (B2C).</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="{{ url_for('ruptura_ia_view') }}" class="btn" style="background:#dc2626; color:#fff;"><i
+        class="fa-solid fa-brain"></i> IA Previsão Ruptura {% if global_stats.ruptura_criticos %}({{
+      global_stats.ruptura_criticos }}){% endif %}</a>
+    <a href="{{ url_for('pedidos_recebidos_view') }}" class="btn btn-emerald"><i class="fa-solid fa-inbox"></i> Pedidos
+      Recebidos {% if global_stats.pedidos_pendentes %}({{ global_stats.pedidos_pendentes }}){% endif %}</a>
+    <a href="{{ url_for('pedidos_b2b_view') }}" class="btn btn-gold"><i class="fa-solid fa-plus"></i> Novo Pedido
+      B2B</a>
+  </div>
+</div>
+
+<!-- BANNER EXECUTIVO DE IMPACTO PARA DIRETOR GERAL (ROI + GIRO + ALERTA RUPTURA) -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:18px;">
+  <div
+    style="background:#ffffff; border:1px solid #dbe4f0; border-left:4px solid #1d4ed8; border-radius:14px; padding:14px 16px;">
+    <div style="font-size:11px; font-weight:800; color:#475569; text-transform:uppercase;">ROI do Programa Cashback
+    </div>
+    <div class="mono" style="font-size:24px; font-weight:800; color:#1d4ed8; margin-top:2px;">{{ kpis.roi_cashback }}x
+      retorno</div>
+    <div style="font-size:11.5px; color:#64748b;">Para cada R$ 1 em cashback, R$ {{ kpis.roi_cashback }} vendidos</div>
+  </div>
+  <div
+    style="background:#ffffff; border:1px solid #dbe4f0; border-left:4px solid #059669; border-radius:14px; padding:14px 16px;">
+    <div style="font-size:11px; font-weight:800; color:#475569; text-transform:uppercase;">Taxa de Giro (Sell-Out /
+      Sell-In)</div>
+    <div class="mono" style="font-size:24px; font-weight:800; color:#059669; margin-top:2px;">{{ kpis.giro_sellout_pct
+      }}%</div>
+    <div style="font-size:11.5px; color:#64748b;">{{ kpis.un_b2c|intfmt }} un. já vendidas ao consumidor final</div>
+  </div>
+  <a href="{{ url_for('ruptura_ia_view') }}"
+    style="text-decoration:none; background:#fef2f2; border:1.5px solid #fca5a5; border-left:4px solid #dc2626; border-radius:14px; padding:14px 16px; display:block;">
+    <div style="font-size:11px; font-weight:800; color:#991b1b; text-transform:uppercase;"><i
+        class="fa-solid fa-brain"></i> Alerta IA de Ruptura na Rede</div>
+    <div class="mono" style="font-size:24px; font-weight:800; color:#dc2626; margin-top:2px;">{{
+      global_stats.ruptura_criticos }} SKUs Críticos</div>
+    <div style="font-size:11.5px; color:#b91c1c; font-weight:700;">Abrir Torre de Controle IA &rarr;</div>
+  </a>
+</div>
+
+<!-- OS DOIS COFRES INDEPENDENTES -->
+<div class="vaults-grid">
+  <div class="vault-card cofre1">
+    <span class="vault-tag"><i class="fa-solid fa-vault"></i> FÁBRICA &rarr; DISTRIBUIDOR</span>
+    <div class="vault-amount mono">R$ {{ kpis.cofre1_total|moeda }}</div>
+    <div class="vault-sub">
+      <span><i class="fa-solid fa-boxes-packing"></i> B2B 5% (&ge;50un + R$1k): <strong>R$ {{ kpis.cofre1_b2b|moeda
+          }}</strong></span>
+      <span><i class="fa-solid fa-rotate"></i> Bônus Sell-Out: <strong>R$ {{ kpis.cofre1_sellout|moeda
+          }}</strong></span>
+    </div>
+    <div
+      style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.12); font-size:11.5px; color:#cbd5e1; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+      <span>Já liquidado via PIX/Dinheiro: <strong style="color:#fbbf24;">R$ {{ kpis.cofre1_pago|moeda
+          }}</strong></span>
+      <span>Passivo real da Fábrica</span>
+    </div>
+  </div>
+
+  <div class="vault-card cofre2">
+    <span class="vault-tag"><i class="fa-solid fa-lock"></i> LOJA &rarr; CONSUMIDOR FINAL</span>
+    <div class="vault-amount mono">R$ {{ kpis.cofre2_disp|moeda }}</div>
+    <div class="vault-sub">
+      <span><i class="fa-solid fa-coins"></i> Acumulado B2C: <strong>R$ {{ kpis.cofre2_acum|moeda }}</strong></span>
+      <span><i class="fa-solid fa-ticket"></i> Resgatado no Balcão: <strong>R$ {{ kpis.cofre2_resg|moeda
+          }}</strong></span>
+    </div>
+    <div
+      style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.15); font-size:11.5px; color:#d1fae5; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+      <span><i class="fa-solid fa-shield-check"></i> Trava de Loja ativa — <strong>R$ 0,00 de saque na
+          Fábrica</strong></span>
+      <span>Desconto exclusivo na mesma loja</span>
+    </div>
+  </div>
+</div>
+
+<!-- 4 KPIs DE OPERAÇÃO -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-top"><span>Faturamento B2B (Sell-In)</span><span class="kpi-icon gold"><i
+          class="fa-solid fa-sack-dollar"></i></span></div>
+    <div class="kpi-val mono">R$ {{ kpis.fat_b2b|moeda }}</div>
+    <div class="kpi-desc">{{ kpis.un_b2b|intfmt }} unidades vendidas aos distribuidores</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top"><span>Estoque Virtual Ativo</span><span class="kpi-icon violet"><i
+          class="fa-solid fa-shield-halved"></i></span></div>
+    <div class="kpi-val mono">{{ kpis.estoque_virtual_total|intfmt }} un.</div>
+    <div class="kpi-desc">Saldo anti-fraude disponível para sell-out</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top"><span>Vendas B2C Validadas</span><span class="kpi-icon emerald"><i
+          class="fa-solid fa-barcode"></i></span></div>
+    <div class="kpi-val mono">{{ kpis.tot_vendas_b2c|intfmt }}</div>
+    <div class="kpi-desc">Bipagens EAN-13 com evidência na ponta</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top"><span>Distribuidores Parceiros</span><span class="kpi-icon rose"><i
+          class="fa-solid fa-store"></i></span></div>
+    <div class="kpi-val mono">{{ distribuidores|length }}</div>
+    <div class="kpi-desc">Barbearias, salões e distribuidores regionais</div>
+  </div>
+</div>
+
+<!-- ESCADA DE NÍVEIS PROGRESSIVOS (BRONZE -> DIAMANTE) -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2><i class="fa-solid fa-gem" style="color:#0284c7;"></i> Programa de Níveis Progressivos (Acelerador de Vendas
+        na Ponta)</h2>
+      <p>Quanto mais consumidores compram na loja (bipagem EAN-13), maior o multiplicador de bônus e o cashback B2B do
+        distribuidor.</p>
+    </div>
+  </div>
+  <div class="panel-body" style="padding:14px 18px;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">
+      {% for nv in niveis_tabela %}
+      <div style="padding:12px 14px; border-radius:14px; background:{{ nv.bg }}66; border:1px solid {{ nv.cor }}44;">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <strong style="color:{{ nv.cor }}; font-size:14px;"><i class="fa-solid {{ nv.icone }}"></i> {{ nv.nome
+            }}</strong>
+          <span class="mono" style="font-size:11px; font-weight:800; color:#334155;">{{ nv.min_un }}{% if nv.max_un <
+              99999 %} a {{ nv.max_un }}{% else %}+{% endif %} un. B2C</span>
+        </div>
+        <div style="font-size:11.5px; color:#334155; margin-top:5px; font-weight:600;">{{ nv.beneficio }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- GRÁFICO + TABELA DE LIQUIDAÇÃO -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Saldos a Liquidar p/ Distribuidores (PIX / Dinheiro) &amp; Estoque Virtual</h2>
+      <p>Clique em <strong>Liquidar</strong> para pagar um distribuidor e gerar comprovante imutável no Wallet Ledger.
+      </p>
+    </div>
+    <a href="{{ url_for('auditoria_sql_view') }}" class="btn btn-outline btn-sm"><i class="fa-solid fa-receipt"></i> Ver
+      Extrato Ledger</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>DISTRIBUIDOR / CÓDIGO</th>
+          <th>NÍVEL / MULT.</th>
+          <th>ESTOQUE VIRTUAL</th>
+          <th>CASHBACK B2B</th>
+          <th>BÔNUS SELL-OUT</th>
+          <th>TOTAL A PAGAR</th>
+          <th>JÁ LIQUIDADO</th>
+          <th style="text-align:right;">LIQUIDAÇÃO</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in distribuidores %}
+        <tr>
+          <td>
+            <strong>{{ d.nome_fantasia }}</strong>
+            <div style="font-size:11px; color:#64748b;"><span class="mono" style="color:#d97706; font-weight:700;">{{
+                d.codigo_loja }}</span> &middot; {{ d.segmento }} &middot; {{ d.cidade_uf }}</div>
+          </td>
+          <td>
+            <span class="badge"
+              style="background:{{ d.tier.bg }}; color:{{ d.tier.cor }}; border:1px solid {{ d.tier.cor }}55;">
+              <i class="fa-solid {{ d.tier.icone }}"></i> {{ d.tier.nome }} ({{ "%.2f"|format(d.tier.mult_sellout) }}x)
+            </span>
+            <div style="font-size:10.5px; color:#64748b; margin-top:2px;">{{ d.tier.unidades_b2c }} un. B2C · {{
+              "%.1f"|format(d.tier.pct_b2b) }}% B2B</div>
+          </td>
+          <td>
+            {% if d.estoque_virtual_sellout <= 0 %} <span class="badge red"><i class="fa-solid fa-ban"></i> 0 un.
+              (BLOQUEADO)</span>
+              {% elif d.estoque_virtual_sellout <= 15 %} <span class="badge gold">{{ d.estoque_virtual_sellout }} un.
+                (Baixo)</span>
+                {% else %}
+                <span class="badge green"><i class="fa-solid fa-check"></i> {{ d.estoque_virtual_sellout }} un.</span>
+                {% endif %}
+          </td>
+          <td class="mono">R$ {{ d.saldo_b2b_master|moeda }}</td>
+          <td class="mono">R$ {{ d.saldo_sellout_master|moeda }}</td>
+          <td class="mono" style="font-weight:800; color:#b45309; font-size:13.5px;">R$ {{ d.saldo_total_master|moeda }}
+          </td>
+          <td class="mono" style="color:#64748b;">R$ {{ d.total_pago_master|moeda }}</td>
+          <td style="text-align:right; white-space:nowrap;">
+            {% if d.saldo_total_master > 0 %}
+            <button class="btn btn-emerald btn-sm"
+              onclick="abrirModalLiquidar({{ d.id }}, '{{ d.nome_fantasia }}', '{{ d.chave_pix }}', {{ d.saldo_total_master }})">
+              <i class="fa-solid fa-pix"></i> Liquidar
+            </button>
+            {% else %}
+            <span class="badge slate">Zerado</span>
+            {% endif %}
+            <a href="{{ url_for('portal_loja', dist_id=d.id) }}" class="btn btn-outline btn-sm"
+              title="Ver visão desta loja"><i class="fa-solid fa-eye"></i></a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- NOVO PAINEL FÁBRICA: VENDAS B2B POR DISTRIBUIDOR & SKU (O QUE ESTOU VENDENDO PARA QUEM) -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2><i class="fa-solid fa-table-list" style="color:#d97706;"></i> Vendas B2B por Distribuidor &amp; SKU (Descontos
+        &amp; Faturamento)</h2>
+      <p>Saiba exatamente o que você está vendendo para cada distribuidor: SKU, quantidade, preço unitário, total,
+        desconto (R$ e %) e valor líquido.</p>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <select id="filtroDistB2B" class="form-control" style="width:auto; padding:7px 12px; font-size:12px;"
+        onchange="filtrarVendasSkuFabrica()">
+        <option value="">Todos os Distribuidores</option>
+        {% for d in distribuidores %}
+        <option value="{{ d.codigo_loja }}">{{ d.nome_fantasia }} ({{ d.codigo_loja }})</option>
+        {% endfor %}
+      </select>
+      <input type="text" id="buscaSkuFabrica" class="form-control"
+        style="width:190px; padding:7px 11px; font-size:12px;" placeholder="Buscar SKU ou produto..."
+        onkeyup="filtrarVendasSkuFabrica()">
+    </div>
+  </div>
+  <!-- BARRA DE TOTAIS DINÂMICOS DO FILTRO -->
+  <div
+    style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; padding:12px 20px; background:#f8fafc; border-bottom:1px solid #e2e8f0; font-size:12px;">
+    <div><span style="color:#64748b; display:block;">Qtde Total</span><strong class="mono" style="font-size:15px;"
+        id="totSkuQtde">0 un.</strong></div>
+    <div><span style="color:#64748b; display:block;">Valor Total Compra</span><strong class="mono"
+        style="font-size:15px;" id="totSkuBruto">R$ 0,00</strong></div>
+    <div><span style="color:#64748b; display:block;">Desconto Concedido (R$)</span><strong class="mono"
+        style="font-size:15px; color:#dc2626;" id="totSkuDesc">R$ 0,00</strong></div>
+    <div><span style="color:#64748b; display:block;">% Desconto Médio</span><strong class="mono"
+        style="font-size:15px; color:#b45309;" id="totSkuDescPct">0,0%</strong></div>
+    <div><span style="color:#64748b; display:block;">Valor Líquido Faturado</span><strong class="mono"
+        style="font-size:15px; color:#059669;" id="totSkuLiq">R$ 0,00</strong></div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table" id="tabVendasSkuFabrica">
+      <thead>
+        <tr>
+          <th>DISTRIBUIDOR</th>
+          <th>SKU</th>
+          <th>NOME DO PRODUTO</th>
+          <th style="text-align:right;">QTDE</th>
+          <th style="text-align:right;">VALOR UNIT.</th>
+          <th style="text-align:right;">VALOR TOTAL</th>
+          <th style="text-align:right;">DESCONTO (R$)</th>
+          <th style="text-align:right;">% DESC.</th>
+          <th style="text-align:right;">VALOR LÍQUIDO</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in itens_b2b %}
+        <tr data-loja="{{ it.codigo_loja }}" data-qtd="{{ it.quantidade }}" data-bruto="{{ it.valor_bruto }}"
+          data-desc="{{ it.desconto_valor }}" data-liq="{{ it.valor_liquido }}">
+          <td>
+            <strong>{{ it.distribuidor_nome }}</strong>
+            <div class="mono" style="font-size:10.5px; color:#d97706;">{{ it.codigo_loja }} · {{ it.numero_pedido or ''
+              }}</div>
+          </td>
+          <td><span class="badge slate mono">{{ it.sku }}</span></td>
+          <td><strong>{{ it.produto_nome }}</strong></td>
+          <td class="mono" style="text-align:right; font-weight:700;">{{ it.quantidade }} un.</td>
+          <td class="mono" style="text-align:right;">R$ {{ it.valor_unitario|moeda }}</td>
+          <td class="mono" style="text-align:right; font-weight:700;">R$ {{ it.valor_bruto|moeda }}</td>
+          <td class="mono" style="text-align:right; color:#dc2626; font-weight:700;">- R$ {{ it.desconto_valor|moeda }}
+          </td>
+          <td class="mono" style="text-align:right;">
+            <span
+              class="badge {% if it.desconto_pct >= 10 %}red{% elif it.desconto_pct > 0 %}gold{% else %}slate{% endif %}">{{
+              "%.1f"|format(it.desconto_pct) }}%</span>
+          </td>
+          <td class="mono" style="text-align:right; font-weight:800; color:#059669;">R$ {{ it.valor_liquido|moeda }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- RADAR IA GLOBAL DE RUPTURA NA REDE DE DISTRIBUIDORES -->
+{% if alertas_ruptura_rede %}
+<div class="panel" style="border:1.5px solid #fca5a5;">
+  <div class="panel-head" style="background:#fef2f2;">
+    <div>
+      <h2 style="color:#991b1b;"><i class="fa-solid fa-brain"></i> Radar IA de Risco de Ruptura na Rede ({{
+        alertas_ruptura_rede|length }} SKUs em Alerta)</h2>
+      <p style="color:#7f1d1d;">Antecipe pedidos antes que o distribuidor fique sem produto na prateleira — baseado no
+        giro B2C diário (EWMA).</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>DISTRIBUIDOR</th>
+          <th>SKU / PRODUTO</th>
+          <th style="text-align:right;">ESTOQUE ATUAL</th>
+          <th style="text-align:right;">GIRO / DIA (IA)</th>
+          <th style="text-align:right;">DURAÇÃO (DIAS)</th>
+          <th>PREVISÃO RUPTURA</th>
+          <th>RISCO</th>
+          <th style="text-align:right;">AÇÃO</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for al in alertas_ruptura_rede[:10] %}
+        <tr>
+          <td><strong>{{ al.distribuidor_nome }}</strong>
+            <div class="mono" style="font-size:10.5px; color:#64748b;">{{ al.codigo_loja }}</div>
+          </td>
+          <td><span class="badge slate mono">{{ al.sku }}</span> <strong>{{ al.nome }}</strong></td>
+          <td class="mono" style="text-align:right; font-weight:800; color:#dc2626;">{{ al.estoque_atual }} un.</td>
+          <td class="mono" style="text-align:right;">{{ "%.2f"|format(al.vel_dia) }}/dia</td>
+          <td class="mono" style="text-align:right; font-weight:800;">{{ "%.1f"|format(al.dias_cobertura) }} dias</td>
+          <td class="mono" style="font-weight:700; color:#b91c1c;">{{ al.data_ruptura }}</td>
+          <td>
+            {% if al.risco in ('RUPTURA', 'CRITICO') %}
+            <span class="badge red"><i class="fa-solid fa-fire"></i> {{ al.risco }}</span>
+            {% else %}
+            <span class="badge gold"><i class="fa-solid fa-clock"></i> ATENÇÃO</span>
+            {% endif %}
+          </td>
+          <td style="text-align:right;">
+            <a href="{{ url_for('portal_loja', dist_id=al.distribuidor_id) }}" class="btn btn-dark btn-sm">Ver Loja
+              &rarr;</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- GRÁFICO COMPARATIVO -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Distribuição de Cashback por Distribuidor (R$)</h2>
+      <p>Comparativo entre Cashback de Compra Atacado (5%) e Bônus de Giro Sell-Out na ponta.</p>
+    </div>
+  </div>
+  <div class="panel-body" style="height:260px;">
+    <canvas id="chartMasterCofre1"></canvas>
+  </div>
+</div>
+
+<!-- ÚLTIMAS VENDAS B2C VALIDADAS -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Últimas Vendas B2C Validadas na Ponta (EAN-13)</h2>
+      <p>Cada venda comprovada consome 1 un. do Estoque Virtual e bonifica Loja e Consumidor simultaneamente.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>PROTOCOLO / DATA</th>
+          <th>LOJA / DISTRIBUIDOR</th>
+          <th>CONSUMIDOR</th>
+          <th>PRODUTO (EAN-13)</th>
+          <th>CAPTURA</th>
+          <th>LOJA</th>
+          <th>CLIENTE</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in vendas_b2c %}
+        <tr>
+          <td><strong class="mono" style="color:#0f172a;">{{ v.protocolo }}</strong>
+            <div style="font-size:11px; color:#64748b;">{{ v.data_hora }}</div>
+          </td>
+          <td><strong>{{ v.nome_fantasia }}</strong>
+            <div class="mono" style="font-size:10.5px; color:#d97706;">{{ v.codigo_loja }}</div>
+          </td>
+          <td>{{ v.consumidor_nome }}</td>
+          <td><strong>{{ v.produto_nome }}</strong>
+            <div class="mono" style="font-size:10.5px; color:#64748b;">EAN {{ v.produto_ean }}</div>
+          </td>
+          <td><span class="badge violet"><i class="fa-solid fa-camera"></i> {{ v.metodo_captura }}</span></td>
+          <td class="mono" style="color:#b45309; font-weight:700;">+ R$ {{ v.bonus_master_loja|moeda }}</td>
+          <td class="mono" style="color:#059669; font-weight:700;">+ R$ {{ v.cashback_loja_consumidor|moeda }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL: LIQUIDAR COFRE 1 (PIX OU DINHEIRO) -->
+<div class="modal-backdrop" id="modalLiquidar">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3><i class="fa-solid fa-money-bill-transfer" style="color:#059669;"></i> Liquidar Saldo (Fábrica &rarr;
+        Distribuidor)</h3>
+      <button class="modal-close"
+        onclick="document.getElementById('modalLiquidar').classList.remove('is-open')">&times;</button>
+    </div>
+    <form method="POST" action="/api/liquidar">
+      <input type="hidden" name="distribuidor_id" id="liqDistId">
+      <div class="modal-body">
+        <div
+          style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+          <div style="font-size:11px; color:#64748b; font-weight:700;">DISTRIBUIDOR BENEFICIÁRIO</div>
+          <strong id="liqNome" style="font-size:15px;"></strong>
+          <div style="font-size:12px; color:#059669; margin-top:4px;">Chave PIX: <strong class="mono"
+              id="liqPix"></strong></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+          <div>
+            <label class="form-label">Forma de Liquidação *</label>
+            <select name="forma_pagamento" class="form-control" required>
+              <option value="PIX">PIX Bancário (Gera PIX-XXXXXX)</option>
+              <option value="DINHEIRO">Dinheiro Vivo (Gera REC-DIN-XXXX)</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Valor a Pagar (R$) *</label>
+            <input type="number" step="0.01" name="valor_liquidar" id="liqValor" class="form-control mono" required>
+          </div>
+        </div>
+        <div>
+          <label class="form-label">Observação do Comprovante</label>
+          <input type="text" name="observacoes" class="form-control"
+            placeholder="Ex: Fechamento quinzenal / entregue pelo vendedor...">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline"
+          onclick="document.getElementById('modalLiquidar').classList.remove('is-open')">Cancelar</button>
+        <button type="submit" class="btn btn-emerald"><i class="fa-solid fa-check"></i> Confirmar Liquidação &amp; Gerar
+          Ledger</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const cd = {{ chart_data| tojson }};
+  new Chart(document.getElementById('chartMasterCofre1'), {
+    type: 'bar',
+    data: {
+      labels: cd.lojas,
+      datasets: [
+        { label: 'Cashback Atacado B2B (5%)', data: cd.cofre1_b2b, backgroundColor: '#d97706', borderRadius: 8 },
+        { label: 'Bônus de Giro Sell-Out', data: cd.cofre1_sellout, backgroundColor: '#059669', borderRadius: 8 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+  });
+
+  function abrirModalLiquidar(id, nome, pix, saldo) {
+    document.getElementById('liqDistId').value = id;
+    document.getElementById('liqNome').textContent = nome;
+    document.getElementById('liqPix').textContent = pix;
+    document.getElementById('liqValor').value = saldo.toFixed(2);
+    document.getElementById('modalLiquidar').classList.add('is-open');
+  }
+
+  function filtrarVendasSkuFabrica() {
+    const lojaSel = document.getElementById('filtroDistB2B').value;
+    const q = document.getElementById('buscaSkuFabrica').value.toLowerCase();
+    const rows = document.querySelectorAll('#tabVendasSkuFabrica tbody tr');
+    let tQ = 0, tB = 0, tD = 0, tL = 0;
+    rows.forEach(tr => {
+      const matchLoja = !lojaSel || tr.dataset.loja === lojaSel;
+      const matchTxt = !q || tr.textContent.toLowerCase().includes(q);
+      const vis = matchLoja && matchTxt;
+      tr.style.display = vis ? '' : 'none';
+      if (vis) {
+        tQ += parseInt(tr.dataset.qtd || '0', 10);
+        tB += parseFloat(tr.dataset.bruto || '0');
+        tD += parseFloat(tr.dataset.desc || '0');
+        tL += parseFloat(tr.dataset.liq || '0');
+      }
+    });
+    const pct = tB > 0 ? (tD / tB) * 100 : 0;
+    const fRS = v => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('totSkuQtde').textContent = tQ.toLocaleString('pt-BR') + ' un.';
+    document.getElementById('totSkuBruto').textContent = fRS(tB);
+    document.getElementById('totSkuDesc').textContent = '- ' + fRS(tD);
+    document.getElementById('totSkuDescPct').textContent = pct.toFixed(1).replace('.', ',') + '%';
+    document.getElementById('totSkuLiq').textContent = fRS(tL);
+  }
+  filtrarVendasSkuFabrica();
+</script>
+{% endblock %}

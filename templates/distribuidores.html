@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Distribuidores &amp; Lojas Parceiras{% endblock %}
+{% block breadcrumb %}Distribuidores &amp; Lojas{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <div class="eyebrow">REDE DE DISTRIBUIÇÃO B2B · ESTOQUE VIRTUAL &amp; SALDOS</div>
+    <h1>Distribuidores, Salões &amp; Barbearias Parceiras</h1>
+    <p>Cada loja possui código exclusivo para amarração sell-out, trava de Estoque Virtual e chave PIX para liquidação de cashback.</p>
+  </div>
+  <button class="btn btn-gold" onclick="document.getElementById('modalNovoDist').classList.add('is-open')">
+    <i class="fa-solid fa-store"></i> + Novo Distribuidor / Loja
+  </button>
+</div>
+
+<div class="panel">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>CÓDIGO / LOJA</th>
+          <th>NÍVEL / GIRO B2C</th>
+          <th>RESPONSÁVEL &amp; PIX</th>
+          <th>ESTOQUE VIRTUAL</th>
+          <th>FÁBRICA &rarr; DISTRIBUIDOR</th>
+          <th>LOJA &rarr; CLIENTES</th>
+          <th style="text-align:right;">AÇÕES</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in distribuidores %}
+        <tr>
+          <td>
+            <span class="badge gold mono">{{ d.codigo_loja }}</span>
+            <strong style="display:block; margin-top:4px;">{{ d.nome_fantasia }}</strong>
+            <span style="font-size:11px; color:#64748b;">{{ d.segmento }} &middot; {{ d.cidade_uf }} &middot; CNPJ {{ d.cnpj }}</span>
+          </td>
+          <td>
+            <span class="badge" style="background:{{ d.tier.bg }}; color:{{ d.tier.cor }}; border:1px solid {{ d.tier.cor }}55;">
+              <i class="fa-solid {{ d.tier.icone }}"></i> {{ d.tier.nome }}
+            </span>
+            <div style="font-size:11px; color:#475569; margin-top:3px;">{{ d.tier.unidades_b2c }} un. B2C · <strong>{{ "%.2f"|format(d.tier.mult_sellout) }}x</strong> · <strong>{{ "%.1f"|format(d.tier.pct_b2b) }}%</strong> B2B</div>
+          </td>
+          <td>
+            <strong>{{ d.responsavel }}</strong>
+            <div style="font-size:11px; color:#64748b;"><i class="fa-brands fa-whatsapp" style="color:#10b981;"></i> {{ d.whatsapp }}</div>
+            <div class="mono" style="font-size:11px; color:#0f172a;">PIX: {{ d.chave_pix }}</div>
+          </td>
+          <td>
+            {% if d.estoque_virtual_sellout <= 0 %}
+              <span class="badge red"><i class="fa-solid fa-shield-exclamation"></i> 0 un. — Bloqueado B2C</span>
+            {% else %}
+              <span class="badge green"><i class="fa-solid fa-boxes-stacked"></i> {{ d.estoque_virtual_sellout }} un.</span>
+            {% endif %}
+          </td>
+          <td>
+            <strong class="mono" style="color:#b45309; font-size:14px;">R$ {{ d.saldo_total_master|moeda }}</strong>
+            <div style="font-size:10.5px; color:#64748b;">B2B: R$ {{ d.saldo_b2b_master|moeda }} · Sell-Out: R$ {{ d.saldo_sellout_master|moeda }}</div>
+          </td>
+          <td>
+            <strong class="mono" style="color:#059669; font-size:14px;">R$ {{ d.cofre2_passivo_loja|moeda }}</strong>
+            <div style="font-size:10.5px; color:#64748b;">{{ d.consumidores_ativos }} consumidor(es) fidelizados</div>
+          </td>
+          <td style="text-align:right; white-space:nowrap;">
+            <a href="{{ url_for('portal_loja', dist_id=d.id) }}" class="btn btn-dark btn-sm"><i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir Loja</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL: NOVO DISTRIBUIDOR -->
+<div class="modal-backdrop" id="modalNovoDist">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3><i class="fa-solid fa-store" style="color:#d97706;"></i> Cadastrar Distribuidor / Loja Parceira</h3>
+      <button class="modal-close" onclick="document.getElementById('modalNovoDist').classList.remove('is-open')">&times;</button>
+    </div>
+    <form method="POST" action="/api/distribuidores/novo">
+      <div class="modal-body">
+        <div style="display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-bottom:10px;">
+          <div><label class="form-label">Código Loja *</label><input type="text" name="codigo_loja" class="form-control mono" placeholder="LJ-SALAO05" required></div>
+          <div><label class="form-label">Nome Fantasia *</label><input type="text" name="nome_fantasia" class="form-control" placeholder="Ex: Studio Glam Hair" required></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:10px; margin-bottom:10px;">
+          <div><label class="form-label">Razão Social *</label><input type="text" name="razao_social" class="form-control" placeholder="Razão Social Ltda" required></div>
+          <div><label class="form-label">CNPJ *</label><input type="text" name="cnpj" class="form-control" placeholder="00.000.000/0001-00" required></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+          <div>
+            <label class="form-label">Segmento</label>
+            <select name="segmento" class="form-control">
+              <option>Barbearia Premium</option>
+              <option>Salão &amp; Loja</option>
+              <option>Perfumaria</option>
+              <option>Distribuidor Regional</option>
+            </select>
+          </div>
+          <div><label class="form-label">Cidade / UF</label><input type="text" name="cidade_uf" class="form-control" value="São Paulo - SP"></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+          <div><label class="form-label">Responsável *</label><input type="text" name="responsavel" class="form-control" required></div>
+          <div><label class="form-label">WhatsApp *</label><input type="text" name="whatsapp" class="form-control" placeholder="(11) 99999-0000" required></div>
+          <div><label class="form-label">Chave PIX *</label><input type="text" name="chave_pix" class="form-control" placeholder="CNPJ, E-mail ou Tel" required></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('modalNovoDist').classList.remove('is-open')">Cancelar</button>
+        <button type="submit" class="btn btn-gold">Cadastrar Parceiro</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

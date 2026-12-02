@@ -1,0 +1,778 @@
+{% extends "base.html" %}
+{% block title %}Registrar Venda (PDV) · {{ loja.nome_fantasia }}{% endblock %}
+{% block breadcrumb %}Registrar Venda / Baixa Estoque ({{ loja.codigo_loja }}){% endblock %}
+
+{% block extra_head %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  .pdv-grid { display:grid; grid-template-columns: 1.25fr 1fr; gap:18px; align-items:start; }
+  .sku-touch-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:10px; }
+  .sku-touch-card {
+    text-align:left; padding:12px; border-radius:14px; border:1.5px solid #dbe4f0;
+    background:#ffffff; cursor:pointer; transition:all 0.16s; font-family:inherit;
+  }
+  .sku-touch-card:hover { border-color:#1d4ed8; background:#eff6ff; transform:translateY(-2px); }
+  .sku-touch-card.selected { border-color:#059669; background:#ecfdf5; box-shadow:0 6px 16px rgba(5,150,105,0.16); }
+  .verify-box {
+    border-radius:14px; padding:14px 16px; margin-bottom:14px; transition:all 0.2s;
+  }
+  .verify-idle { background:#f8fbff; border:1.5px dashed #cbd5e1; color:#475569; }
+  .verify-ok { background:#ecfdf5; border:1.5px solid #34d399; color:#065f46; }
+  .verify-err { background:#fef2f2; border:1.5px solid #f87171; color:#991b1b; }
+  #pdvReader { width:100%; border-radius:12px; overflow:hidden; background:#07142b; margin-bottom:12px; display:none; }
+
+  /* STUDIO VOZ & WHATSAPP IA */
+  .ai-studio {
+    background: linear-gradient(135deg, #07142b 0%, #0c2146 58%, #102d5e 100%);
+    border-radius: 18px; padding: 20px 22px; margin-bottom: 18px;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    box-shadow: 0 14px 34px rgba(7, 20, 43, 0.22);
+    color: #f8fafc;
+  }
+  .ai-studio-grid { display:grid; grid-template-columns: 1.05fr 1.15fr; gap:18px; align-items:stretch; }
+  .ai-mic-btn {
+    width:100%; padding:14px 16px; border-radius:14px; border:none; cursor:pointer;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color:#ffffff; font-weight:800; font-size:14.5px; font-family:inherit;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35); transition:all 0.2s;
+  }
+  .ai-mic-btn:hover { transform:translateY(-1px); filter:brightness(1.06); }
+  .ai-mic-btn.listening {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.25);
+    animation: pulseMic 1.2s infinite;
+  }
+  @keyframes pulseMic {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.28); }
+    50% { box-shadow: 0 0 0 11px rgba(239, 68, 68, 0.08); }
+  }
+  .audio-preset-btn {
+    width:100%; text-align:left; padding:10px 12px; border-radius:12px; cursor:pointer;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(148,163,184,0.22);
+    color:#e2e8f0; font-size:12px; font-family:inherit; transition:all 0.16s;
+    display:flex; align-items:center; gap:10px;
+  }
+  .audio-preset-btn:hover { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.6); color:#ffffff; }
+  .wa-phone {
+    background: #0b141a; border-radius: 16px; border: 1px solid rgba(148,163,184,0.22);
+    overflow: hidden; display:flex; flex-direction:column; min-height: 310px;
+  }
+  .wa-head {
+    background: #11243a; padding: 11px 14px; display:flex; align-items:center; justify-content:space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .wa-body {
+    padding: 14px; flex:1; display:flex; flex-direction:column; gap:10px;
+    background: radial-gradient(circle at top right, rgba(16,185,129,0.08), transparent 55%), #0b141a;
+    max-height: 410px; overflow-y: auto;
+  }
+  .wa-msg-out {
+    align-self: flex-end; max-width: 90%; background: #005c4b; color: #e9edef;
+    padding: 10px 13px; border-radius: 14px 4px 14px 14px; font-size: 12.5px; line-height: 1.45;
+  }
+  .wa-msg-in {
+    align-self: flex-start; max-width: 96%; background: #16263a; color: #f1f5f9;
+    padding: 12px 14px; border-radius: 4px 14px 14px 14px; font-size: 12.5px; line-height: 1.45;
+    border: 1px solid rgba(56,189,248,0.22);
+  }
+  .wa-wave { display:inline-flex; align-items:center; gap:3px; height:18px; margin-right:6px; vertical-align:middle; }
+  .wa-wave span {
+    display:inline-block; width:3px; border-radius:3px; background:#34d399;
+    animation: waveBar 0.9s infinite ease-in-out;
+  }
+  .wa-wave span:nth-child(2) { animation-delay:0.15s; height:14px; }
+  .wa-wave span:nth-child(3) { animation-delay:0.3s; height:18px; }
+  .wa-wave span:nth-child(4) { animation-delay:0.45s; height:11px; }
+  .wa-wave span:nth-child(5) { animation-delay:0.6s; height:16px; }
+  .wa-wave span:nth-child(1) { height:9px; }
+  @keyframes waveBar { 0%, 100% { transform:scaleY(0.45); } 50% { transform:scaleY(1.1); } }
+  .ia-sku-row {
+    background: rgba(7,20,43,0.65); border:1px solid rgba(52,211,153,0.35);
+    border-radius:10px; padding:8px 10px; margin-top:7px;
+  }
+  @media (max-width: 960px) { .pdv-grid, .ai-studio-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <div class="eyebrow">PDV INTELIGENTE DO DISTRIBUIDOR · BAIXA AUTOMÁTICA DE ESTOQUE &amp; CASHBACK</div>
+    <h1><i class="fa-solid fa-cash-register" style="color:#059669;"></i> Registrar Venda na Loja (SKU ou Código de Barras)</h1>
+    <p>Digite o <strong>SKU</strong>, bipe o <strong>Código de Barras EAN-13</strong> (câmera ou leitor USB) ou toque no produto. O sistema valida se é produto oficial da Fábrica, baixa seu estoque e avisa na hora se precisar repor!</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <select class="form-control" style="width:auto; padding:8px 12px; font-size:12.5px;" onchange="window.location.href='/loja/registrar-venda?dist_id=' + this.value">
+      {% for l in todas_lojas %}
+        <option value="{{ l.id }}" {% if l.id == loja.id %}selected{% endif %}>{{ l.nome_fantasia }} ({{ l.codigo_loja }})</option>
+      {% endfor %}
+    </select>
+    <a href="#studioVozIA" class="btn btn-emerald"><i class="fa-solid fa-microphone-lines"></i> Venda por Voz / WhatsApp IA</a>
+    <a href="{{ url_for('loja_fazer_pedido_view', dist_id=loja.id) }}" class="btn btn-gold"><i class="fa-solid fa-cart-shopping"></i> Pedir p/ Fábrica</a>
+  </div>
+</div>
+
+<!-- STUDIO INTERATIVO: LANÇAMENTO DE VENDA POR VOZ / ÁUDIO NO WHATSAPP COM IA -->
+<div class="ai-studio" id="studioVozIA">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+    <div>
+      <span style="display:inline-flex; align-items:center; gap:6px; font-size:10.5px; font-weight:800; letter-spacing:0.9px; text-transform:uppercase; padding:4px 10px; border-radius:999px; background:rgba(16,185,129,0.2); color:#6ee7b7; border:1px solid rgba(52,211,153,0.4);">
+        <i class="fa-brands fa-whatsapp"></i> INOVAÇÃO IA · ZERO ATRITO NO BALCÃO
+      </span>
+      <h2 style="margin:6px 0 2px; font-size:19px; color:#ffffff; font-weight:800;">
+        <i class="fa-solid fa-wand-magic-sparkles" style="color:#fbbf24;"></i> Lançar Venda por Voz ou Áudio no WhatsApp (IA ao Vivo)
+      </h2>
+      <p style="margin:0; font-size:12.5px; color:#cbd5e1;">
+        O distribuidor só manda um áudio de 3 segundos — a IA identifica automaticamente os <strong>SKUs oficiais da Fábrica</strong>, dá baixa real no estoque, credita o cashback e avisa na hora se precisar repor!
+      </p>
+    </div>
+    <span class="mono" style="font-size:11px; color:#93c5fd; background:rgba(255,255,255,0.08); padding:6px 11px; border-radius:10px; border:1px solid rgba(147,197,253,0.25);">
+      Estoque Virtual Atual: <strong id="aiEstqLive">{{ loja.estoque_virtual_sellout }}</strong> un.
+    </span>
+  </div>
+
+  <div class="ai-studio-grid">
+    <!-- ESQUERDA: MICROFONE AO VIVO + ÁUDIOS DEMO WHATSAPP + CAIXA DE TEXTO -->
+    <div style="display:flex; flex-direction:column; gap:11px;">
+      <button type="button" id="btnMicIA" class="ai-mic-btn" onclick="toggleMicrofoneIA()">
+        <i class="fa-solid fa-microphone"></i>
+        <span id="lblMicIA">Falar Venda Agora (Microfone ao Vivo PT-BR)</span>
+      </button>
+
+      <div>
+        <div style="font-size:11px; font-weight:700; color:#93c5fd; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px;">
+          Ou simule um áudio real recebido no WhatsApp (1 clique):
+        </div>
+        <div style="display:flex; flex-direction:column; gap:7px;">
+          <button type="button" class="audio-preset-btn" onclick="simularAudioZap('Vendi hoje 2 pomadas matte e 1 shampoo keratin pro José Silva', '0:04')">
+            <i class="fa-solid fa-circle-play" style="color:#34d399; font-size:18px;"></i>
+            <div>
+              <strong style="color:#ffffff;">Áudio WhatsApp (0:04)</strong>
+              <div style="color:#cbd5e1;">"Vendi hoje 2 pomadas matte e 1 shampoo keratin pro José Silva"</div>
+            </div>
+          </button>
+          <button type="button" class="audio-preset-btn" onclick="simularAudioZap('Saiu ontem 3 máscaras de argan e 2 óleos de barba pra Maria', '0:05')">
+            <i class="fa-solid fa-circle-play" style="color:#34d399; font-size:18px;"></i>
+            <div>
+              <strong style="color:#ffffff;">Áudio WhatsApp (0:05)</strong>
+              <div style="color:#cbd5e1;">"Saiu ontem 3 máscaras de argan e 2 óleos de barba pra Maria"</div>
+            </div>
+          </button>
+          <button type="button" class="audio-preset-btn" onclick="simularAudioZap('Botei 2 progressivas liss silk e 1 finalizador shine hoje pro Carlos', '0:04')">
+            <i class="fa-solid fa-circle-play" style="color:#34d399; font-size:18px;"></i>
+            <div>
+              <strong style="color:#ffffff;">Áudio WhatsApp (0:04)</strong>
+              <div style="color:#cbd5e1;">"Botei 2 progressivas liss silk e 1 finalizador shine hoje pro Carlos"</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:2px;">
+        <input type="text" id="inTextoVozIA" class="form-control"
+          placeholder="Ou digite livremente: Ex: 2 pomadas matte e 1 óleo de barba hoje..."
+          style="background:rgba(255,255,255,0.96); color:#0a1931; border:none;"
+          onkeydown="if(event.key==='Enter'){ event.preventDefault(); interpretarVendaIA('TEXTO_WHATSAPP_IA'); }">
+        <button type="button" class="btn btn-gold" onclick="interpretarVendaIA('TEXTO_WHATSAPP_IA')" style="white-space:nowrap;">
+          <i class="fa-solid fa-bolt"></i> Interpretar IA
+        </button>
+      </div>
+    </div>
+
+    <!-- DIREITA: SIMULADOR INTERATIVO WHATSAPP BUSINESS + LUMINA IA -->
+    <div class="wa-phone">
+      <div class="wa-head">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,#10b981,#0284c7); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800;">
+            <i class="fa-solid fa-robot"></i>
+          </div>
+          <div>
+            <strong style="font-size:13px; color:#ffffff; display:block;">Lumina Pro IA · WhatsApp Bot</strong>
+            <span id="waStatusIA" style="font-size:11px; color:#34d399;">● online · pronto para ouvir seu balcão</span>
+          </div>
+        </div>
+        <span style="font-size:10.5px; color:#94a3b8; background:rgba(255,255,255,0.06); padding:3px 8px; border-radius:999px;">
+          n8n + NLP Oficial
+        </span>
+      </div>
+
+      <div class="wa-body" id="waChatBody">
+        <div class="wa-msg-in">
+          <div style="font-size:11px; font-weight:800; color:#38bdf8; margin-bottom:3px;">LUMINA PRO IA</div>
+          Olá <strong>{{ loja.responsavel }}</strong>! 👋<br>
+          Clique em <strong>"Falar Venda Agora"</strong> ou toque em um dos áudios de demonstração ao lado. Eu identifico seus produtos oficiais, baixo o estoque na hora e te aviso se algum item entrar em risco de ruptura!
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ALERTA PÓS-VENDA DA IA: DISPARA AUTOMATICAMENTE SE A VENDA ACABOU DE DEIXAR O SKU EM RISCO DE RUPTURA! -->
+{% if alerta_pos_venda %}
+<div class="panel" style="border:2px solid #dc2626; background:linear-gradient(135deg,#fef2f2 0%,#fffbeb 100%);">
+  <div class="panel-body" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+    <div>
+      <div style="font-size:11px; font-weight:800; color:#dc2626; text-transform:uppercase; letter-spacing:0.8px;">
+        <i class="fa-solid fa-brain"></i> ALERTA IA PÓS-VENDA — RISCO DE RUPTURA DETECTADO!
+      </div>
+      <strong style="font-size:16px; color:#7f1d1d; display:block; margin-top:3px;">
+        {{ alerta_pos_venda.sku }} · {{ alerta_pos_venda.nome }} caiu para {{ alerta_pos_venda.estoque_atual }} un.
+        ({% if alerta_pos_venda.estoque_atual <= 0 %}ESTOQUE ZERADO!{% else %}dura apenas {{ "%.1f"|format(alerta_pos_venda.dias_cobertura) }} dias — previsão {{ alerta_pos_venda.data_ruptura }}{% endif %})
+      </strong>
+      <span style="font-size:12.5px; color:#92400e;">Não deixe seu consumidor final ficar sem produto! Clique ao lado para já gerar o pedido de reposição para a Fábrica.</span>
+    </div>
+    <a href="{{ url_for('loja_fazer_pedido_view', dist_id=loja.id) }}" class="btn btn-gold">
+      <i class="fa-solid fa-wand-magic-sparkles"></i> Gerar Pedido p/ Fábrica Agora
+    </a>
+  </div>
+</div>
+{% endif %}
+
+<div class="pdv-grid">
+  <!-- COLUNA ESQUERDA: FORMULÁRIO PDV RÁPIDO -->
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2><i class="fa-solid fa-barcode" style="color:#1d4ed8;"></i> Lançamento Rápido de Venda</h2>
+        <p>Estoque Virtual Total da Loja: <strong class="mono" style="color:#1d4ed8;">{{ loja.estoque_virtual_sellout }} un.</strong> &middot; Seu Nível: <strong style="color:{{ tier_loja.cor }};">{{ tier_loja.nome }} ({{ "%.2f"|format(tier_loja.mult_sellout) }}x)</strong></p>
+      </div>
+      <button type="button" class="btn btn-dark btn-sm" id="btnPdvCam" onclick="togglePdvCamera()">
+        <i class="fa-solid fa-camera"></i> Bipar Câmera EAN-13
+      </button>
+    </div>
+
+    <div class="panel-body">
+      <div id="pdvReader"></div>
+
+      <form method="POST" action="/api/loja/registrar-venda" id="formPdvVenda">
+        <input type="hidden" name="distribuidor_id" value="{{ loja.id }}">
+
+        <!-- CAMPO INTELIGENTE: SKU OU CÓDIGO DE BARRAS EAN-13 -->
+        <div style="margin-bottom:12px;">
+          <label class="form-label">1. Número SKU ou Código de Barras EAN-13 (Produto Oficial da Fábrica) *</label>
+          <input type="text" name="codigo_produto" id="inCodigoProd" class="form-control mono"
+            placeholder="Ex: LUM-PM-04 ou bipe 7898612340042..." autocomplete="off" required
+            oninput="verificarProdutoOficial()" autofocus>
+        </div>
+
+        <!-- CAIXA DE IDENTIFICAÇÃO EM TEMPO REAL -->
+        <div id="verifyBox" class="verify-box verify-idle">
+          <i class="fa-solid fa-magnifying-glass"></i> Digite um <strong>SKU</strong> (ex: <span class="mono">LUM-PM-04</span>), passe o <strong>leitor de código de barras</strong> ou toque em um produto ao lado para identificar automaticamente.
+        </div>
+
+        <!-- QUANTIDADE + DIA DA VENDA -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+          <div>
+            <label class="form-label">2. Quantidade Vendida *</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="altQtdPdv(-1)" style="padding:10px 14px;">&minus;</button>
+              <input type="number" name="quantidade" id="inQtdPdv" class="form-control mono" value="1" min="1" required style="text-align:center; font-weight:800; font-size:16px;" oninput="verificarProdutoOficial()">
+              <button type="button" class="btn btn-outline btn-sm" onclick="altQtdPdv(1)" style="padding:10px 14px;">+</button>
+            </div>
+          </div>
+          <div>
+            <label class="form-label">3. Dia da Venda *</label>
+            <input type="date" name="data_venda" class="form-control mono" value="{{ hoje_str }}" required>
+          </div>
+        </div>
+
+        <!-- CONSUMIDOR FINAL (EXISTENTE OU CADASTRO NA HORA) -->
+        <div style="margin-bottom:14px;">
+          <label class="form-label">4. Consumidor Final (Recebe o Cashback de Volta na Sua Loja)</label>
+          <select name="cliente_final_id" id="selClientePdv" class="form-control" onchange="toggleNovoCliPdv(this.value)">
+            {% for cl in clientes %}
+              <option value="{{ cl.id }}">{{ cl.nome }} ({{ cl.whatsapp }})</option>
+            {% endfor %}
+            <option value="NOVO">+ Cadastrar Novo Consumidor na Hora...</option>
+          </select>
+        </div>
+
+        <div id="boxNovoCliPdv" style="display:none; background:#f8fbff; border:1px solid #bfdbfe; border-radius:12px; padding:12px; margin-bottom:14px;">
+          <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:10px;">
+            <div><label class="form-label">Nome do Cliente *</label><input type="text" name="novo_cliente_nome" class="form-control" placeholder="Ex: Marcelo Augusto"></div>
+            <div><label class="form-label">WhatsApp</label><input type="text" name="novo_cliente_zap" class="form-control" placeholder="(11) 99999-0000"></div>
+          </div>
+        </div>
+
+        <button type="submit" id="btnConfirmarPdv" class="btn btn-emerald" style="width:100%; padding:14px; font-size:15px;">
+          <i class="fa-solid fa-check-double"></i> Confirmar Venda &amp; Baixar Estoque Agora
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- COLUNA DIREITA: TOQUE RÁPIDO PDV COM ESTOQUE AO VIVO POR SKU -->
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2><i class="fa-solid fa-hand-pointer" style="color:#d97706;"></i> Toque Rápido — Produtos Oficiais da Fábrica</h2>
+        <p>Toque em qualquer cosmético para preencher automaticamente o SKU/EAN-13.</p>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="sku-touch-grid">
+        {% for p in produtos %}
+        <button type="button" class="sku-touch-card" id="card-{{ p.sku }}" onclick="selecionarCardPdv('{{ p.sku }}')">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <span class="badge slate mono" style="font-size:10px;">{{ p.sku }}</span>
+            {% if p.risco in ('RUPTURA','CRITICO') %}
+              <span class="badge red mono" style="font-size:10px;">{{ p.estoque_atual }} un.</span>
+            {% elif p.risco == 'ATENCAO' %}
+              <span class="badge gold mono" style="font-size:10px;">{{ p.estoque_atual }} un.</span>
+            {% else %}
+              <span class="badge green mono" style="font-size:10px;">{{ p.estoque_atual }} un.</span>
+            {% endif %}
+          </div>
+          <strong style="display:block; font-size:12.5px; color:#0a1931; margin-top:6px; line-height:1.3;">{{ p.nome }}</strong>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:11px;">
+            <span class="mono" style="font-weight:800; color:#1d4ed8;">R$ {{ p.preco_sugerido_b2c|moeda }}</span>
+            <span class="mono" style="color:#059669; font-weight:700;">+R$ {{ p.bonus_com_nivel|moeda }} bônus</span>
+          </div>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ÚLTIMAS VENDAS LANÇADAS / BAIXAS DE ESTOQUE DA LOJA -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Últimas Vendas Registradas &amp; Baixas de Estoque desta Loja</h2>
+      <p>Cada lançamento deduz automaticamente o estoque por SKU e alimenta a IA de Previsão de Ruptura.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>DATA / PROTOCOLO</th>
+          <th>SKU / PRODUTO</th>
+          <th>CONSUMIDOR</th>
+          <th style="text-align:right;">QTDE</th>
+          <th style="text-align:right;">VALOR VENDA</th>
+          <th style="text-align:right;">SEU BÔNUS LOJA</th>
+          <th style="text-align:right;">CASHBACK CLIENTE</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in ultimas_vendas %}
+        <tr>
+          <td><strong class="mono">{{ v.data_hora }}</strong><div class="mono" style="font-size:10.5px; color:#64748b;">{{ v.protocolo }} · {{ v.metodo_captura }}</div></td>
+          <td><span class="badge slate mono">{{ v.sku or 'EAN' }}</span> <strong>{{ v.produto_nome }}</strong></td>
+          <td>{{ v.consumidor_nome }}</td>
+          <td class="mono" style="text-align:right; font-weight:800;">-{{ v.quantidade }} un.</td>
+          <td class="mono" style="text-align:right; font-weight:700;">R$ {{ v.valor_venda|moeda }}</td>
+          <td class="mono" style="text-align:right; color:#b45309; font-weight:800;">+ R$ {{ v.bonus_master_loja|moeda }}</td>
+          <td class="mono" style="text-align:right; color:#059669; font-weight:800;">+ R$ {{ v.cashback_loja_consumidor|moeda }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center; padding:22px; color:#64748b;">Nenhuma venda registrada ainda nesta loja.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const PRODUTOS_OFICIAIS = {{ produtos_json|safe }};
+  let pdvScanner = null;
+  let pdvCamOn = false;
+
+  function fmtRS(v) {
+    return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function selecionarCardPdv(sku) {
+    document.getElementById('inCodigoProd').value = sku;
+    verificarProdutoOficial();
+  }
+
+  function altQtdPdv(delta) {
+    const inp = document.getElementById('inQtdPdv');
+    inp.value = Math.max(1, (parseInt(inp.value || '1', 10) || 1) + delta);
+    verificarProdutoOficial();
+  }
+
+  function toggleNovoCliPdv(v) {
+    document.getElementById('boxNovoCliPdv').style.display = (v === 'NOVO') ? 'block' : 'none';
+  }
+
+  function verificarProdutoOficial() {
+    const cod = (document.getElementById('inCodigoProd').value || '').trim().toUpperCase();
+    const qtd = Math.max(1, parseInt(document.getElementById('inQtdPdv').value || '1', 10) || 1);
+    const box = document.getElementById('verifyBox');
+
+    document.querySelectorAll('.sku-touch-card').forEach(c => c.classList.remove('selected'));
+
+    if (!cod) {
+      box.className = 'verify-box verify-idle';
+      box.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Digite um <strong>SKU</strong> (ex: <span class="mono">LUM-PM-04</span>), bipe o <strong>EAN-13</strong> ou toque em um produto ao lado.';
+      return;
+    }
+
+    const prod = PRODUTOS_OFICIAIS.find(p => p.sku.toUpperCase() === cod || p.ean13 === cod);
+    if (prod) {
+      const card = document.getElementById('card-' + prod.sku);
+      if (card) card.classList.add('selected');
+
+      const valTot = prod.preco_sugerido_b2c * qtd;
+      const bonTot = prod.bonus_com_nivel * qtd;
+      const cbTot = prod.cashback_consumidor_loja * qtd;
+      const novoEstq = Math.max(0, prod.estoque_atual - qtd);
+
+      box.className = 'verify-box verify-ok';
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+          <span style="font-size:11px; font-weight:800; text-transform:uppercase;"><i class="fa-solid fa-circle-check"></i> PRODUTO OFICIAL LUMINA PRO VERIFICADO!</span>
+          <span class="badge green mono">SKU ${prod.sku} · EAN ${prod.ean13}</span>
+        </div>
+        <strong style="font-size:15px; display:block; color:#0a1931;">${prod.nome}</strong>
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:8px; font-size:12px;">
+          <div><span style="color:#475569; display:block;">Venda (${qtd}x)</span><strong class="mono">${fmtRS(valTot)}</strong></div>
+          <div><span style="color:#b45309; display:block;">Seu Bônus</span><strong class="mono" style="color:#b45309;">+${fmtRS(bonTot)}</strong></div>
+          <div><span style="color:#059669; display:block;">Cashb. Cliente</span><strong class="mono" style="color:#059669;">+${fmtRS(cbTot)}</strong></div>
+          <div><span style="color:#1d4ed8; display:block;">Estoque Após</span><strong class="mono" style="color:${novoEstq <= 2 ? '#dc2626' : '#1d4ed8'};">${prod.estoque_atual} &rarr; ${novoEstq} un.</strong></div>
+        </div>
+      `;
+    } else {
+      box.className = 'verify-box verify-err';
+      box.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> <strong>Código "${cod}" não pertence ao catálogo oficial da Fábrica Lumina Pro.</strong> Verifique o SKU ou código de barras EAN-13.`;
+    }
+  }
+
+  async function togglePdvCamera() {
+    const el = document.getElementById('pdvReader');
+    const btn = document.getElementById('btnPdvCam');
+    if (pdvCamOn && pdvScanner) {
+      await pdvScanner.stop().catch(() => {});
+      el.style.display = 'none';
+      pdvCamOn = false;
+      btn.innerHTML = '<i class="fa-solid fa-camera"></i> Bipar Câmera EAN-13';
+      return;
+    }
+    el.style.display = 'block';
+    try {
+      pdvScanner = new Html5Qrcode("pdvReader");
+      await pdvScanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 110 } },
+        (txt) => {
+          document.getElementById('inCodigoProd').value = txt.trim();
+          verificarProdutoOficial();
+          pdvScanner.stop().catch(() => {});
+          el.style.display = 'none';
+          pdvCamOn = false;
+          btn.innerHTML = '<i class="fa-solid fa-camera"></i> Bipar Câmera EAN-13';
+        },
+        () => {}
+      );
+      pdvCamOn = true;
+      btn.innerHTML = '<i class="fa-solid fa-stop"></i> Fechar Câmera';
+    } catch (e) {
+      el.style.display = 'none';
+      alert('Câmera não disponível em HTTP local. Você pode digitar o SKU/EAN-13, usar leitor USB ou tocar em um produto ao lado!');
+    }
+  }
+
+  // =========================================================================
+  // STUDIO INTERATIVO: VOZ AO VIVO (Web Speech API) + WHATSAPP IA (NLP REAL)
+  // =========================================================================
+  const DIST_ID_ATUAL = {{ loja.id }};
+  const URL_FAZER_PEDIDO = "{{ url_for('loja_fazer_pedido_view', dist_id=loja.id) }}";
+  let speechRec = null;
+  let micAtivo = false;
+  let ultimoParseIA = null;
+  let ultimoCanalIA = 'VOZ_WHATSAPP_IA';
+
+  function escHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function scrollChatIA() {
+    const body = document.getElementById('waChatBody');
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function simularAudioZap(frase, duracao) {
+    document.getElementById('inTextoVozIA').value = frase;
+    interpretarVendaIA('AUDIO_WHATSAPP_IA', duracao || '0:04');
+  }
+
+  function toggleMicrofoneIA() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Seu navegador não suporta reconhecimento de voz nativo nesta página (HTTP). Clique em qualquer um dos 3 Áudios WhatsApp de demonstração ou digite livremente na caixa abaixo!');
+      return;
+    }
+    const btn = document.getElementById('btnMicIA');
+    const lbl = document.getElementById('lblMicIA');
+    const st = document.getElementById('waStatusIA');
+
+    if (micAtivo && speechRec) {
+      speechRec.stop();
+      return;
+    }
+
+    try {
+      speechRec = new SpeechRecognition();
+      speechRec.lang = 'pt-BR';
+      speechRec.interimResults = true;
+      speechRec.continuous = false;
+
+      speechRec.onstart = () => {
+        micAtivo = true;
+        btn.classList.add('listening');
+        lbl.innerHTML = 'Ouvindo você falar... (Fale os produtos e quantidades)';
+        st.textContent = '🎙️ ouvindo áudio em tempo real...';
+      };
+
+      let finalTxt = '';
+      speechRec.onresult = (ev) => {
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const t = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) finalTxt += t + ' ';
+          else interim += t;
+        }
+        document.getElementById('inTextoVozIA').value = (finalTxt + interim).trim();
+      };
+
+      speechRec.onerror = (ev) => {
+        micAtivo = false;
+        btn.classList.remove('listening');
+        lbl.textContent = 'Falar Venda Agora (Microfone ao Vivo PT-BR)';
+        st.textContent = '● online · pronto para ouvir seu balcão';
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+          alert('Microfone bloqueado pelo navegador (em HTTP de rede local, use os botões de Áudio WhatsApp de 1 clique ou acesse por localhost:5800).');
+        }
+      };
+
+      speechRec.onend = () => {
+        micAtivo = false;
+        btn.classList.remove('listening');
+        lbl.textContent = 'Falar Venda Agora (Microfone ao Vivo PT-BR)';
+        st.textContent = '● online · pronto para ouvir seu balcão';
+        const txt = (document.getElementById('inTextoVozIA').value || '').trim();
+        if (txt) interpretarVendaIA('VOZ_MICROFONE_IA', '0:04');
+      };
+
+      speechRec.start();
+    } catch (e) {
+      alert('Não foi possível iniciar o microfone aqui. Use os botões de Áudio WhatsApp ou digite na caixa!');
+    }
+  }
+
+  async function interpretarVendaIA(canal, duracaoAudio) {
+    const texto = (document.getElementById('inTextoVozIA').value || '').trim();
+    if (!texto) {
+      alert('Fale ou digite a venda realizada (ex: "Vendi 2 pomadas matte e 1 shampoo keratin hoje").');
+      return;
+    }
+
+    ultimoCanalIA = canal || 'VOZ_WHATSAPP_IA';
+    const chat = document.getElementById('waChatBody');
+    const st = document.getElementById('waStatusIA');
+
+    // 1. Bolha enviada pelo Distribuidor (Áudio com waveform + transcrição)
+    const isAudio = ultimoCanalIA !== 'TEXTO_WHATSAPP_IA';
+    const audioHeader = isAudio
+      ? `<div style="display:flex; align-items:center; gap:6px; margin-bottom:5px; font-size:11px; color:#a7f3d0; font-weight:700;">
+           <i class="fa-solid fa-microphone"></i>
+           <span class="wa-wave"><span></span><span></span><span></span><span></span><span></span></span>
+           <span>Áudio ${duracaoAudio || '0:04'} · Transcrito pela IA</span>
+         </div>`
+      : '';
+
+    chat.innerHTML += `
+      <div class="wa-msg-out">
+        ${audioHeader}
+        <div>"${escHtml(texto)}"</div>
+        <div style="text-align:right; font-size:10px; color:#a7f3d0; margin-top:3px;">agora ✓✓</div>
+      </div>
+    `;
+    const loadId = 'waLoad-' + Date.now();
+    chat.innerHTML += `
+      <div class="wa-msg-in" id="${loadId}">
+        <i class="fa-solid fa-circle-notch fa-spin" style="color:#38bdf8;"></i> Analisando catálogo oficial Lumina Pro e calculando risco de ruptura...
+      </div>
+    `;
+    st.textContent = '🤖 digitando resposta da IA...';
+    scrollChatIA();
+
+    await new Promise(r => setTimeout(r, 420));
+
+    try {
+      const resp = await fetch('/api/loja/venda-ia-parse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ distribuidor_id: DIST_ID_ATUAL, texto })
+      });
+      const data = await resp.json();
+      const loadEl = document.getElementById(loadId);
+      if (loadEl) loadEl.remove();
+      st.textContent = '● online · pronto para ouvir seu balcão';
+
+      if (!data.ok) {
+        chat.innerHTML += `
+          <div class="wa-msg-in" style="border-color:rgba(248,113,113,0.6);">
+            <div style="color:#fca5a5; font-weight:800; font-size:11px; margin-bottom:4px;"><i class="fa-solid fa-triangle-exclamation"></i> NÃO RECONHECIDO NO CATÁLOGO OFICIAL</div>
+            ${escHtml(data.erro || 'Não consegui identificar produtos oficiais nesse áudio.')}
+          </div>
+        `;
+        scrollChatIA();
+        return;
+      }
+
+      ultimoParseIA = data;
+      const confirmBtnId = 'btnConfIA-' + Date.now();
+
+      const itensHtml = data.itens.map(it => {
+        const badgeCor = (it.risco_depois === 'RUPTURA' || it.risco_depois === 'CRITICO')
+          ? 'background:rgba(239,68,68,0.25); color:#fca5a5;'
+          : (it.risco_depois === 'ATENCAO' ? 'background:rgba(245,158,11,0.25); color:#fcd34d;' : 'background:rgba(16,185,129,0.22); color:#6ee7b7;');
+        return `
+          <div class="ia-sku-row">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+              <strong style="color:#ffffff;">${it.qtd}x ${escHtml(it.nome)}</strong>
+              <span class="mono" style="font-size:10.5px; padding:2px 7px; border-radius:999px; ${badgeCor}">
+                ${it.sku} · Estoque ${it.estoque_antes} &rarr; ${it.estoque_depois} un.
+              </span>
+            </div>
+            <div class="mono" style="font-size:11px; color:#cbd5e1; margin-top:4px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+              <span>EAN ${it.ean13}</span>
+              <span>Venda: <strong style="color:#ffffff;">${fmtRS(it.valor_venda)}</strong> · Bônus: <strong style="color:#fbbf24;">+${fmtRS(it.bonus_loja)}</strong></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const alertaPrevHtml = (data.alertas_prev && data.alertas_prev.length)
+        ? `<div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:rgba(239,68,68,0.18); border:1px solid rgba(248,113,113,0.45); color:#fecaca; font-size:11.5px;">
+             <strong><i class="fa-solid fa-bell"></i> Previsão IA Pós-Venda:</strong> ${data.alertas_prev.map(a => `${a.sku} ficará com ${a.estoque_depois} un. (~${a.dias_depois}d)`).join(' · ')}
+           </div>`
+        : '';
+
+      const estqWarn = !data.estoque_virtual_ok
+        ? `<div style="margin-top:8px; color:#fca5a5; font-size:11.5px; font-weight:700;">⚠️ Estoque virtual insuficiente (${data.estoque_virtual_atual} un. disponíveis para ${data.tot_qtd} un.).</div>`
+        : `<button type="button" id="${confirmBtnId}" onclick="confirmarVendaIA('${confirmBtnId}')"
+             style="margin-top:10px; width:100%; padding:10px 14px; border-radius:11px; border:none; cursor:pointer; background:linear-gradient(135deg,#10b981,#059669); color:#ffffff; font-weight:800; font-size:13px; font-family:inherit; display:flex; align-items:center; justify-content:center; gap:8px;">
+             <i class="fa-solid fa-check-double"></i> Confirmar e Baixar Estoque Agora (-${data.tot_qtd} un.)
+           </button>`;
+
+      chat.innerHTML += `
+        <div class="wa-msg-in">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+            <span style="font-size:11px; font-weight:800; color:#34d399;"><i class="fa-solid fa-circle-check"></i> ${data.itens.length} PRODUTO(S) OFICIAL(IS) IDENTIFICADO(S)</span>
+            <span class="mono" style="font-size:10.5px; color:#93c5fd;">${escHtml(data.data_label)}</span>
+          </div>
+          <div style="font-size:11.5px; color:#cbd5e1; margin-bottom:4px;">
+            Cliente: <strong style="color:#ffffff;">${escHtml(data.consumidor.nome)}</strong> · Nível Loja: <strong style="color:#fbbf24;">${escHtml(data.tier_nome)} (${Number(data.tier_mult).toFixed(2)}x)</strong>
+          </div>
+          ${itensHtml}
+          <div class="mono" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:9px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.1); font-size:11.5px;">
+            <div><span style="color:#94a3b8; display:block; font-size:10px;">TOTAL VENDA</span><strong style="color:#ffffff;">${fmtRS(data.tot_venda)}</strong></div>
+            <div><span style="color:#fbbf24; display:block; font-size:10px;">SEU BÔNUS</span><strong style="color:#fbbf24;">+${fmtRS(data.tot_bonus)}</strong></div>
+            <div><span style="color:#34d399; display:block; font-size:10px;">CASHBACK CLI.</span><strong style="color:#34d399;">+${fmtRS(data.tot_cb)}</strong></div>
+          </div>
+          ${alertaPrevHtml}
+          ${estqWarn}
+        </div>
+      `;
+      scrollChatIA();
+    } catch (err) {
+      const loadEl = document.getElementById(loadId);
+      if (loadEl) loadEl.remove();
+      st.textContent = '● online · pronto para ouvir seu balcão';
+      chat.innerHTML += `<div class="wa-msg-in" style="color:#fca5a5;">Erro ao consultar a IA. Tente novamente.</div>`;
+    }
+  }
+
+  async function confirmarVendaIA(btnId) {
+    if (!ultimoParseIA) return;
+    const btn = document.getElementById(btnId);
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Registrando baixa real e atualizando IA...';
+    }
+
+    const chat = document.getElementById('waChatBody');
+    try {
+      const resp = await fetch('/api/loja/venda-ia-confirmar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          distribuidor_id: DIST_ID_ATUAL,
+          data_venda: ultimoParseIA.data_venda,
+          cliente_final_id: ultimoParseIA.consumidor.id,
+          texto_original: ultimoParseIA.texto_original,
+          canal: ultimoCanalIA,
+          itens: ultimoParseIA.itens.map(i => ({ sku: i.sku, qtd: i.qtd }))
+        })
+      });
+      const res = await resp.json();
+
+      if (!res.ok) {
+        if (btn) { btn.disabled = false; btn.textContent = 'Tentar novamente'; }
+        chat.innerHTML += `<div class="wa-msg-in" style="border-color:#ef4444; color:#fecaca;">❌ ${escHtml(res.erro)}</div>`;
+        scrollChatIA();
+        return;
+      }
+
+      if (btn) {
+        btn.style.background = '#1e3a5f';
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Confirmado e Baixado no Estoque!';
+      }
+
+      const estEl = document.getElementById('aiEstqLive');
+      if (estEl) estEl.textContent = res.novo_estoque_virtual;
+
+      let alertaBotHtml = '';
+      if (res.alertas_ruptura && res.alertas_ruptura.length) {
+        const a = res.alertas_ruptura[0];
+        alertaBotHtml = `
+          <div style="margin-top:9px; padding:10px; border-radius:11px; background:rgba(245,158,11,0.18); border:1px solid rgba(251,191,36,0.55); color:#fef3c7;">
+            <div style="font-weight:800; font-size:11.5px; color:#fbbf24;"><i class="fa-solid fa-brain"></i> ALERTA IA DE REPOSIÇÃO AUTOMÁTICA</div>
+            <div style="margin-top:3px; font-size:12px;">
+              Seu estoque de <strong>${escHtml(a.sku)} (${escHtml(a.nome.split(' ')[0])})</strong> caiu para <strong>${a.estoque_atual} un.</strong> (${a.dias_cobertura} dias de cobertura).
+              Quer que eu já monte o pedido de reposição (${res.sug_qtd_total || a.sugestao_ia} un.) para a Fábrica?
+            </div>
+            <a href="${URL_FAZER_PEDIDO}" style="display:inline-flex; align-items:center; gap:7px; margin-top:8px; padding:8px 13px; border-radius:9px; background:#f59e0b; color:#07142b; font-weight:800; font-size:12px; text-decoration:none;">
+              <i class="fa-solid fa-cart-shopping"></i> SIM, Gerar Pedido p/ Fábrica Agora
+            </a>
+          </div>
+        `;
+      }
+
+      chat.innerHTML += `
+        <div class="wa-msg-in" style="border-color:rgba(52,211,153,0.65);">
+          <div style="font-size:11px; font-weight:800; color:#34d399; margin-bottom:4px;">
+            <i class="fa-solid fa-badge-check"></i> BAIXA CONCLUÍDA E REGISTRADA NO LOG WHATSAPP/n8n!
+          </div>
+          <div>
+            ✅ Protocolo(s): <strong class="mono">${escHtml(res.protocolos.join(', '))}</strong><br>
+            📦 Itens baixados: <strong>${escHtml(res.resumo_itens)}</strong> (-${res.tot_qtd} un.)<br>
+            💰 Seu bônus: <strong style="color:#fbbf24;">+${fmtRS(res.tot_bonus)}</strong> · Cashback ${escHtml(res.consumidor_nome.split(' ')[0])}: <strong style="color:#34d399;">+${fmtRS(res.tot_cb)}</strong><br>
+            📊 Estoque Virtual atualizado: <strong class="mono">${res.novo_estoque_virtual} un.</strong>
+          </div>
+          ${alertaBotHtml}
+          <div style="margin-top:9px; display:flex; gap:10px; align-items:center;">
+            <button type="button" onclick="window.location.reload()" style="padding:6px 11px; border-radius:8px; border:1px solid rgba(148,163,184,0.35); background:rgba(255,255,255,0.08); color:#e2e8f0; font-size:11.5px; cursor:pointer; font-family:inherit;">
+              <i class="fa-solid fa-rotate"></i> Atualizar Tabela &amp; Cards da Tela
+            </button>
+          </div>
+        </div>
+      `;
+      scrollChatIA();
+      ultimoParseIA = null;
+    } catch (err) {
+      if (btn) { btn.disabled = false; btn.textContent = 'Tentar confirmar novamente'; }
+      chat.innerHTML += `<div class="wa-msg-in" style="color:#fca5a5;">Erro ao confirmar baixa. Tente novamente.</div>`;
+    }
+  }
+</script>
+{% endblock %}

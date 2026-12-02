@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0a1931">
+  <title>Entrar · Lumina Pro Cosméticos B2B &amp; B2C</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 14% 18%, rgba(37, 99, 235, 0.32) 0%, transparent 46%),
+        radial-gradient(circle at 86% 82%, rgba(14, 165, 233, 0.22) 0%, transparent 44%),
+        radial-gradient(circle at 52% 0%, rgba(245, 158, 11, 0.14) 0%, transparent 38%),
+        linear-gradient(135deg, #07142b 0%, #0c2146 52%, #102d5e 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Sutil malha tecnológica ao fundo */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(148, 197, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 197, 255, 0.04) 1px, transparent 1px);
+      background-size: 44px 44px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1140px;
+    }
+
+    /* BARRA SUPERIOR CORPORATIVA */
+    .top-brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #07142b;
+      font-size: 20px;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+    }
+
+    .brand-lockup strong {
+      display: block;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+    }
+
+    .brand-lockup span {
+      font-size: 12px;
+      color: #bfdbfe;
+      font-weight: 600;
+    }
+
+    .live-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 39, 82, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #e0f2fe;
+      padding: 7px 14px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.25);
+    }
+
+    /* GRID PRINCIPAL */
+    .login-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.95fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .hero-side {
+      padding: 4px 0;
+    }
+
+    .eyebrow-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 15px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      margin-bottom: 18px;
+    }
+
+    .hero-side h1 {
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.9px;
+      color: #ffffff;
+      margin-bottom: 16px;
+    }
+
+    .hero-side h1 span {
+      background: linear-gradient(90deg, #fcd34d 0%, #38bdf8 55%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-lead {
+      color: #dbeafe;
+      font-size: 15.5px;
+      line-height: 1.65;
+      margin-bottom: 22px;
+      max-width: 580px;
+    }
+
+    .hero-lead strong {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    /* FLUXO VISUAL 3 PASSOS */
+    .flow-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(147, 197, 253, 0.22);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 22px;
+      backdrop-filter: blur(8px);
+    }
+
+    .flow-step {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .flow-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flow-arrow {
+      color: #60a5fa;
+      font-size: 12px;
+    }
+
+    /* 3 CARDS DE VALOR (ALTO CONTRASTE EM AZUL MARINHO) */
+    .feature-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .feat-card {
+      background: rgba(12, 31, 66, 0.72);
+      border: 1px solid rgba(147, 197, 253, 0.24);
+      border-radius: 16px;
+      padding: 16px;
+      backdrop-filter: blur(10px);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .feat-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+
+    .feat-icon {
+      font-size: 15px;
+      margin-bottom: 8px;
+      display: inline-flex;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .feat-icon.gold {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+    }
+
+    .feat-icon.sky {
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+    }
+
+    .feat-icon.mint {
+      background: rgba(52, 211, 153, 0.2);
+      color: #6ee7b7;
+    }
+
+    .feat-card strong {
+      display: block;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .feat-card span {
+      display: block;
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    /* CARTÃO DE ACESSO DIREITO (BRANCO PREMIUM COM ACENTO AZUL MARINHO) */
+    .auth-card {
+      background: #ffffff;
+      color: #0a1931;
+      border-radius: 24px;
+      padding: 30px 28px;
+      box-shadow: 0 30px 70px rgba(4, 12, 28, 0.55), 0 0 0 1px rgba(147, 197, 253, 0.25);
+      border-top: 5px solid #1d4ed8;
+    }
+
+    .auth-header {
+      margin-bottom: 18px;
+    }
+
+    .auth-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0a1931;
+      letter-spacing: -0.3px;
+    }
+
+    .auth-sub {
+      font-size: 13px;
+      color: #475569;
+      margin-top: 3px;
+      line-height: 1.45;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .quick-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 15px;
+      border-radius: 14px;
+      text-decoration: none;
+      border: 1.5px solid #dbe4f0;
+      background: #f8fbff;
+      color: #0a1931;
+      transition: all 0.18s ease;
+    }
+
+    .quick-btn:hover {
+      border-color: #1d4ed8;
+      background: #eff6ff;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(29, 78, 216, 0.12);
+    }
+
+    .quick-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .q-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .q-icon.gold {
+      background: linear-gradient(135deg, #f59e0b, #b45309);
+    }
+
+    .q-icon.navy {
+      background: linear-gradient(135deg, #0f2952, #1d4ed8);
+    }
+
+    .q-icon.emerald {
+      background: linear-gradient(135deg, #10b981, #047857);
+    }
+
+    .quick-left strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 800;
+      color: #0a1931;
+    }
+
+    .quick-left span {
+      font-size: 11.5px;
+      color: #475569;
+      font-weight: 500;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #64748b;
+      margin: 16px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #e2e8f0;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 5px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 11px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #0a1931;
+      background: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .field input::placeholder {
+      color: #94a3b8;
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: #1d4ed8;
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #0a1931 0%, #153b75 55%, #1d4ed8 100%);
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 800;
+      font-family: inherit;
+      letter-spacing: 0.2px;
+      box-shadow: 0 10px 24px rgba(15, 41, 82, 0.35);
+      transition: transform 0.16s, box-shadow 0.16s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .submit-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(29, 78, 216, 0.4);
+    }
+
+    .err {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 920px) {
+      .login-grid {
+        grid-template-columns: 1fr;
+        gap: 22px;
+      }
+
+      .hero-side h1 {
+        font-size: 30px;
+      }
+
+      .feature-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page-shell">
+    <!-- BARRA EXECUTIVA SUPERIOR -->
+    <div class="top-brand-bar">
+      <div class="brand-lockup">
+        <div class="brand-icon"><i class="fa-solid fa-sparkles"></i></div>
+        <div>
+          <strong>LUMINA PRO</strong>
+          <span>Inteligência Comercial, Cashback &amp; IA Preditiva</span>
+        </div>
+      </div>
+      <div class="live-chip">
+        <span class="live-dot"></span>
+        <span>PWA Mobile + Desktop · IA de Ruptura &amp; Scanner EAN-13</span>
+      </div>
+    </div>
+
+    <div class="login-grid">
+      <!-- COLUNA ESQUERDA: PITCH EXECUTIVO PARA DIRETORIA -->
+      <div class="hero-side">
+        <div class="eyebrow-pill"><i class="fa-solid fa-award"></i> Controle de Canal B2B &amp; B2C · Plataforma Própria
+        </div>
+        <h1>CRM &amp; Cashback B2B &amp; B2C para <span>Cosméticos Profissionais</span></h1>
+        <p class="hero-lead">
+          Conecte sua <strong>Fábrica</strong> aos <strong>Distribuidores</strong> e ao <strong>Consumidor
+            Final</strong> com total visibilidade de estoque e margem.
+          Recompense pedidos de <strong>50+ produtos &amp; R$ 1.000+</strong> (5% a 7% por nível), rastreie vendas na
+          ponta via <strong>câmera EAN-13</strong> e antecipe reposições com <strong>IA Preditiva de Ruptura</strong>.
+        </p>
+
+        <!-- FLUXO VISUAL EM 3 PASSOS -->
+        <div class="flow-strip">
+          <div class="flow-step"><span class="flow-num">1</span> Fábrica vende B2B (5%–7%)</div>
+          <i class="fa-solid fa-arrow-right flow-arrow"></i>
+          <div class="flow-step"><span class="flow-num">2</span> Cliente bipa EAN-13 e ganha</div>
+          <i class="fa-solid fa-arrow-right flow-arrow"></i>
+          <div class="flow-step"><span class="flow-num">3</span> IA prevê ruptura &amp; gera recompra</div>
+        </div>
+
+        <!-- 3 CARDS DE DESTAQUE COM CONTRASTE NÍTIDO -->
+        <div class="feature-row">
+          <div class="feat-card">
+            <span class="feat-icon gold"><i class="fa-solid fa-trophy"></i></span>
+            <strong>Níveis 5% a 7%</strong>
+            <span>Escada Bronze a Diamante: quanto mais a loja vende na ponta, maior o bônus da Fábrica.</span>
+          </div>
+          <div class="feat-card">
+            <span class="feat-icon sky"><i class="fa-solid fa-brain"></i></span>
+            <strong>IA de Ruptura</strong>
+            <span>Previsão por SKU de quantos dias dura o estoque do distribuidor + pedido automático.</span>
+          </div>
+          <div class="feat-card">
+            <span class="feat-icon mint"><i class="fa-solid fa-barcode"></i></span>
+            <strong>{{ kpis_pub.lojas }} Lojas · {{ kpis_pub.produtos }} SKUs</strong>
+            <span>Leitura EAN-13 pela câmera, trava anti-fraude de Estoque Virtual e BI interativo.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUNA DIREITA: ACESSO EXECUTIVO 1-CLIQUE -->
+      <div class="auth-card">
+        <div class="auth-header">
+          <div class="auth-title">Acesse a Demonstração em 1 Clique</div>
+          <div class="auth-sub">Escolha um dos 3 perfis abaixo para experimentar a plataforma completa no computador ou
+            celular:</div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for cat, msg in messages %}<div class="err">{{ msg }}</div>{% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <div class="quick-grid">
+          <a href="{{ url_for('trocar_perfil', login_alvo='master') }}" class="quick-btn">
+            <div class="quick-left">
+              <div class="q-icon gold"><i class="fa-solid fa-industry"></i></div>
+              <div>
+                <strong>1. Fábrica de Cosméticos (Master)</strong>
+                <span>Vendas por SKU/Desconto, Radar IA Ruptura, PIX e BI</span>
+              </div>
+            </div>
+            <i class="fa-solid fa-arrow-right" style="color:#d97706; font-size:15px;"></i>
+          </a>
+
+          <a href="{{ url_for('trocar_perfil', login_alvo='barbearia') }}" class="quick-btn">
+            <div class="quick-left">
+              <div class="q-icon navy"><i class="fa-solid fa-store"></i></div>
+              <div>
+                <strong>2. Distribuidor / Barbearia (LJ-BARB01)</strong>
+                <span>Nível Ouro, Estoque IA por SKU e Balcão de Resgate</span>
+              </div>
+            </div>
+            <i class="fa-solid fa-arrow-right" style="color:#1d4ed8; font-size:15px;"></i>
+          </a>
+
+          <a href="{{ url_for('trocar_perfil', login_alvo='jose') }}" class="quick-btn">
+            <div class="quick-left">
+              <div class="q-icon emerald"><i class="fa-solid fa-qrcode"></i></div>
+              <div>
+                <strong>3. App Consumidor Final (José Silva)</strong>
+                <span>Scanner EAN-13 na câmera + Carteiras por Loja</span>
+              </div>
+            </div>
+            <i class="fa-solid fa-arrow-right" style="color:#059669; font-size:15px;"></i>
+          </a>
+        </div>
+
+        <div class="divider">ou entre com suas credenciais</div>
+        <form method="POST" action="/login">
+          <div class="field">
+            <label>Usuário</label>
+            <input type="text" name="login" placeholder="master, barbearia ou jose" required>
+          </div>
+          <div class="field">
+            <label>Senha</label>
+            <input type="password" name="senha" placeholder="123456" required>
+          </div>
+          <button type="submit" class="submit-btn">
+            <i class="fa-solid fa-right-to-bracket"></i> Entrar na Plataforma
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>

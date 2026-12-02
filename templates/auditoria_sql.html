@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Ledger Imutável, WhatsApp &amp; Schema SQL{% endblock %}
+{% block breadcrumb %}Auditoria Ledger &amp; Schema SQL{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <div class="eyebrow">AUDITORIA CONTÁBIL IMUTÁVEL · WEBHOOKS WHATSAPP/N8N · DDL SQL</div>
+    <h1>Extrato Ledger B2B &amp; B2C, Notificações &amp; Schema SQL</h1>
+    <p>Rastreabilidade total de cada real movimentado entre Fábrica &rarr; Distribuidor (B2B) e Loja &rarr; Consumidor (B2C), sem jamais misturar saldos.</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="/api/ledger/export" class="btn btn-emerald"><i class="fa-solid fa-file-csv"></i> Exportar Ledger CSV</a>
+  </div>
+</div>
+
+<!-- ABAS -->
+<div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
+  <button class="btn btn-dark btn-sm" id="tabBtnLedger" onclick="abrirAbaAud('ledger')"><i class="fa-solid fa-book"></i> Wallet Ledger ({{ ledger|length }})</button>
+  <button class="btn btn-outline btn-sm" id="tabBtnZap" onclick="abrirAbaAud('zap')"><i class="fa-brands fa-whatsapp" style="color:#10b981;"></i> Webhooks WhatsApp / n8n ({{ notifs|length }})</button>
+  <button class="btn btn-outline btn-sm" id="tabBtnSql" onclick="abrirAbaAud('sql')"><i class="fa-solid fa-database"></i> Schema SQL (PostgreSQL / MariaDB)</button>
+</div>
+
+<!-- ABA 1: LEDGER -->
+<div class="panel" id="secLedger">
+  <div class="panel-head">
+    <div>
+      <h2>Extrato Imutável B2B &amp; B2C (`wallet_ledger`)</h2>
+      <p>Filtre para auditar separadamente os passivos da Fábrica vs. descontos das Lojas.</p>
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <a href="/master/auditoria?cofre=TODOS" class="btn {% if cofre_atual == 'TODOS' %}btn-dark{% else %}btn-outline{% endif %} btn-sm">Todos</a>
+      <a href="/master/auditoria?cofre=COFRE_1_MASTER_LOJA" class="btn {% if cofre_atual == 'COFRE_1_MASTER_LOJA' %}btn-gold{% else %}btn-outline{% endif %} btn-sm">Fábrica &rarr; Loja (B2B)</a>
+      <a href="/master/auditoria?cofre=COFRE_2_LOJA_CONSUMIDOR" class="btn {% if cofre_atual == 'COFRE_2_LOJA_CONSUMIDOR' %}btn-emerald{% else %}btn-outline{% endif %} btn-sm">Loja &rarr; Consumidor (B2C)</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>DATA / HORA</th>
+          <th>CANAL</th>
+          <th>EVENTO / COMPROVANTE</th>
+          <th>ENTIDADE / LOJA</th>
+          <th>DESCRIÇÃO</th>
+          <th style="text-align:right;">VALOR (R$)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in ledger %}
+        <tr>
+          <td class="mono" style="font-size:11.5px; color:#64748b;">{{ l.data_hora }}</td>
+          <td>
+            {% if l.cofre == 'COFRE_1_MASTER_LOJA' %}
+              <span class="badge gold">FÁBRICA &rarr; LOJA</span>
+            {% else %}
+              <span class="badge green">LOJA &rarr; CLIENTE</span>
+            {% endif %}
+          </td>
+          <td>
+            <strong style="font-size:11.5px;">{{ l.tipo_evento }}</strong>
+            <div class="mono" style="font-size:11px; color:#0284c7;">{{ l.comprovante_ref }}</div>
+          </td>
+          <td>
+            <strong>{{ l.entidade_nome }}</strong>
+            <div class="mono" style="font-size:10.5px; color:#64748b;">{{ l.loja_referencia or '--' }}</div>
+          </td>
+          <td style="max-width:280px; font-size:12px; color:#334155;">{{ l.descricao }}</td>
+          <td class="mono" style="text-align:right; font-weight:800; color:{% if l.valor >= 0 %}#059669{% else %}#dc2626{% endif %};">
+            {% if l.valor >= 0 %}+{% endif %}R$ {{ l.valor|moeda }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ABA 2: WEBHOOKS WHATSAPP -->
+<div class="panel" id="secZap" style="display:none;">
+  <div class="panel-head">
+    <div>
+      <h2>Disparos Automáticos WhatsApp / n8n</h2>
+      <p>Cada pedido B2B 50un/1k, bipagem EAN-13, liquidação PIX e resgate no balcão dispara alerta instantâneo.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>DATA / HORA</th>
+          <th>EVENTO</th>
+          <th>DESTINATÁRIO / WHATSAPP</th>
+          <th>MENSAGEM DISPARADA</th>
+          <th>STATUS</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for n in notifs %}
+        <tr>
+          <td class="mono" style="font-size:11.5px;">{{ n.data_hora }}</td>
+          <td><span class="badge violet">{{ n.evento }}</span></td>
+          <td><strong>{{ n.destinatario }}</strong><div class="mono" style="font-size:11px; color:#10b981;">{{ n.telefone }}</div></td>
+          <td style="max-width:380px; font-size:12px;">{{ n.mensagem }}</td>
+          <td><span class="badge green"><i class="fa-brands fa-whatsapp"></i> {{ n.status_envio }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ABA 3: SCHEMA SQL -->
+<div class="panel" id="secSql" style="display:none;">
+  <div class="panel-head">
+    <div>
+      <h2>DDL SQL Relacional Completo (Pronto para PostgreSQL / MariaDB)</h2>
+      <p>Estrutura real em execução neste servidor com contas segregadas para B2B (Fábrica &rarr; Loja) e B2C (Loja &rarr; Consumidor).</p>
+    </div>
+    <button class="btn btn-gold btn-sm" onclick="copiarDDL()"><i class="fa-solid fa-copy"></i> Copiar SQL</button>
+  </div>
+  <div class="panel-body">
+    <pre id="sqlCode" class="mono" style="background:#0b1120; color:#e2e8f0; padding:18px; border-radius:12px; overflow-x:auto; font-size:12px; line-height:1.55;">{{ schema_ddl }}</pre>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function abrirAbaAud(aba) {
+    ['ledger', 'zap', 'sql'].forEach(k => {
+      document.getElementById('sec' + k.charAt(0).toUpperCase() + k.slice(1)).style.display = (k === aba) ? 'block' : 'none';
+      const btn = document.getElementById('tabBtn' + k.charAt(0).toUpperCase() + k.slice(1));
+      btn.className = (k === aba) ? 'btn btn-dark btn-sm' : 'btn btn-outline btn-sm';
+    });
+  }
+  function copiarDDL() {
+    navigator.clipboard.writeText(document.getElementById('sqlCode').textContent);
+    alert('Schema SQL copiado para a área de transferência!');
+  }
+</script>
+{% endblock %}

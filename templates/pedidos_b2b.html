@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Pedidos Atacado B2B (50un / R$1.000){% endblock %}
+{% block breadcrumb %}Pedidos B2B &amp; Gatilho 5% Cashback{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <div class="eyebrow">VENDA ATACADO (FÁBRICA &rarr; DISTRIBUIDOR)</div>
+    <h1>Pedidos B2B &amp; Simulador de Meta (50 un. + R$ 1.000,00)</h1>
+    <p>Todo pedido abastece o Estoque Virtual da loja. Atingindo <strong>50+ produtos E R$ 1.000,00+</strong>, libera automaticamente <strong>5% de Cashback</strong> para o distribuidor!</p>
+  </div>
+</div>
+
+<!-- FORMULÁRIO INTELIGENTE COM SIMULADOR AO VIVO -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2><i class="fa-solid fa-boxes-packing" style="color:#d97706;"></i> Lançar Novo Pedido Atacado B2B</h2>
+      <p>Preencha ou use o atalho de produto abaixo para ver as barras de meta e o cashback de 5% em tempo real.</p>
+    </div>
+  </div>
+  <div class="panel-body">
+    <form method="POST" action="/api/pedidos-b2b">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:14px;">
+        <div>
+          <label class="form-label">Distribuidor / Loja Compradora *</label>
+          <select name="distribuidor_id" id="selDistB2B" class="form-control" required onchange="simularMetaB2B()">
+            {% for d in distribuidores %}
+              <option value="{{ d.id }}" data-pct="{{ d.tier.pct_b2b }}" data-nivel="{{ d.tier.nome }}">{{ d.nome_fantasia }} ({{ d.codigo_loja }}) — Nível {{ d.tier.nome }} ({{ "%.1f"|format(d.tier.pct_b2b) }}%) · Estq: {{ d.estoque_virtual_sellout }} un.</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Quantidade Total de Produtos *</label>
+          <input type="number" name="quantidade_total" id="inQtd" class="form-control mono" value="50" min="1" required oninput="simularMetaB2B()">
+        </div>
+        <div>
+          <label class="form-label">Valor Total do Pedido (R$) *</label>
+          <input type="number" step="0.01" name="valor_total" id="inValor" class="form-control mono" value="1450.00" min="1" required oninput="simularMetaB2B()">
+        </div>
+      </div>
+
+      <!-- SIMULADOR VISUAL AO VIVO DAS 2 TRAVAS OBRIGATÓRIAS -->
+      <div id="boxSimulador" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:14px; padding:16px; margin-bottom:16px; transition:all 0.2s;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; align-items:center;">
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;">
+              <span>Meta 1: Quantidade (&ge; 50 un.)</span>
+              <span id="lblQtd" class="mono">50 / 50</span>
+            </div>
+            <div class="meta-bar-track"><div id="barQtd" class="meta-bar-fill" style="width:100%; background:#10b981;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;">
+              <span>Meta 2: Valor (&ge; R$ 1.000,00)</span>
+              <span id="lblVal" class="mono">R$ 1.450,00</span>
+            </div>
+            <div class="meta-bar-track"><div id="barVal" class="meta-bar-fill" style="width:100%; background:#10b981;"></div></div>
+          </div>
+          <div style="text-align:right;">
+            <div id="statusMetaBadge" class="badge green" style="font-size:12px; padding:6px 12px;">
+              <i class="fa-solid fa-sparkles"></i> META ATINGIDA! Cashback 5%:
+            </div>
+            <div id="lblCashbackPrev" class="mono" style="font-size:24px; font-weight:800; color:#059669; margin-top:4px;">+ R$ 72,50</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1.2fr 0.7fr 1.1fr; gap:14px; margin-bottom:16px;">
+        <div>
+          <label class="form-label">Produto / SKU Principal (Abastece Estoque por SKU)</label>
+          <select name="produto_ean" class="form-control">
+            <option value="">Mix Variado (Manual)</option>
+            {% for pr in produtos %}
+              <option value="{{ pr.ean13 }}">{{ pr.sku }} — {{ pr.nome }} (R$ {{ pr.preco_atacado|moeda }}/un)</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="form-label">% Desc. Comercial</label>
+          <input type="number" step="0.5" name="desconto_pct" class="form-control mono" value="5.0" min="0" max="50">
+        </div>
+        <div>
+          <label class="form-label">Resumo dos Produtos / Obs.</label>
+          <input type="text" name="itens_resumo" class="form-control" placeholder="Ex: 30x Shampoo Keratin Gold + 20x Máscara Argan">
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="presetPedido(50, 1100)">Preset: 50 un. / R$ 1.100 (Gera 5%)</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="presetPedido(80, 2600)">Preset: 80 un. / R$ 2.600 (Gera 5%)</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="presetPedido(30, 820)">Preset: 30 un. / R$ 820 (Só Estoque)</button>
+        </div>
+        <button type="submit" class="btn btn-gold"><i class="fa-solid fa-check-double"></i> Registrar Pedido &amp; Abastecer Estoque Virtual</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- HISTÓRICO DE PEDIDOS B2B -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Histórico de Pedidos Atacado (B2B)</h2>
+      <p>Registro completo de abastecimento de Estoque Virtual e créditos de 5% em cashback B2B.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>PEDIDO / DATA</th>
+          <th>DISTRIBUIDOR</th>
+          <th>ITENS</th>
+          <th>QTD (+ESTQ)</th>
+          <th>VALOR TOTAL</th>
+          <th>REGRA 50UN + R$1K</th>
+          <th>CASHBACK B2B</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in pedidos %}
+        <tr>
+          <td><strong class="mono">{{ p.numero_pedido }}</strong><div style="font-size:11px; color:#64748b;">{{ p.data_pedido }}</div></td>
+          <td><strong>{{ p.nome_fantasia }}</strong><div class="mono" style="font-size:10.5px; color:#d97706;">{{ p.codigo_loja }}</div></td>
+          <td style="max-width:240px;">{{ p.itens_resumo }}</td>
+          <td><span class="badge violet mono">+{{ p.quantidade_total }} un.</span></td>
+          <td class="mono" style="font-weight:700;">R$ {{ p.valor_total|moeda }}</td>
+          <td>
+            {% if p.atingiu_meta_cashback %}
+              <span class="badge green"><i class="fa-solid fa-circle-check"></i> Atingiu (5%)</span>
+            {% else %}
+              <span class="badge slate"><i class="fa-solid fa-box"></i> Só Estoque Virtual</span>
+            {% endif %}
+          </td>
+          <td class="mono" style="font-weight:800; color:{% if p.cashback_gerado > 0 %}#059669{% else %}#94a3b8{% endif %};">
+            + R$ {{ p.cashback_gerado|moeda }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function presetPedido(q, v) {
+    document.getElementById('inQtd').value = q;
+    document.getElementById('inValor').value = v.toFixed(2);
+    simularMetaB2B();
+  }
+  function simularMetaB2B() {
+    const q = parseInt(document.getElementById('inQtd').value || '0', 10);
+    const v = parseFloat(document.getElementById('inValor').value || '0');
+    const sel = document.getElementById('selDistB2B');
+    const opt = sel.options[sel.selectedIndex];
+    const pctB2B = parseFloat((opt && opt.dataset.pct) ? opt.dataset.pct : '5.0');
+    const nivelNome = (opt && opt.dataset.nivel) ? opt.dataset.nivel : 'Bronze';
+    const okQ = q >= 50;
+    const okV = v >= 1000;
+    const pctQ = Math.min(100, (q / 50) * 100);
+    const pctV = Math.min(100, (v / 1000) * 100);
+
+    document.getElementById('lblQtd').textContent = `${q} / 50 un.`;
+    document.getElementById('lblVal').textContent = 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+    document.getElementById('barQtd').style.width = pctQ + '%';
+    document.getElementById('barQtd').style.background = okQ ? '#10b981' : '#f59e0b';
+    document.getElementById('barVal').style.width = pctV + '%';
+    document.getElementById('barVal').style.background = okV ? '#10b981' : '#f59e0b';
+
+    const box = document.getElementById('boxSimulador');
+    const badge = document.getElementById('statusMetaBadge');
+    const prev = document.getElementById('lblCashbackPrev');
+    if (okQ && okV) {
+      const cb = v * (pctB2B / 100.0);
+      box.style.background = '#ecfdf5';
+      box.style.borderColor = '#6ee7b7';
+      badge.className = 'badge green';
+      badge.innerHTML = `<i class="fa-solid fa-sparkles"></i> META ATINGIDA! Nível ${nivelNome} (${pctB2B.toFixed(1)}%):`;
+      prev.style.color = '#059669';
+      prev.textContent = '+ R$ ' + cb.toLocaleString('pt-BR', {minimumFractionDigits: 2});
+    } else {
+      box.style.background = '#fffbeb';
+      box.style.borderColor = '#fcd34d';
+      badge.className = 'badge gold';
+      badge.innerHTML = '<i class="fa-solid fa-info-circle"></i> Abaixo da meta (abastece só Estoque Virtual):';
+      prev.style.color = '#b45309';
+      prev.textContent = 'R$ 0,00';
+    }
+  }
+  simularMetaB2B();
+</script>
+{% endblock %}

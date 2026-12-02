@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Meus Pedidos por Status · {{ loja.nome_fantasia }}{% endblock %}
+{% block breadcrumb %}Meus Pedidos ({{ loja.codigo_loja }}){% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <div class="eyebrow">ACOMPANHAMENTO DE COMPRAS B2B · {{ loja.nome_fantasia }} ({{ loja.codigo_loja }})</div>
+    <h1><i class="fa-solid fa-list-check" style="color:#1d4ed8;"></i> Meus Pedidos na Fábrica por Status</h1>
+    <p>Acompanhe cada pedido enviado, o <strong>% de desconto concedido pelo Aprovador da Fábrica</strong>, o valor líquido final, o cashback liberado e o status logístico.</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <select class="form-control" style="width:auto; padding:8px 12px; font-size:12.5px;" onchange="window.location.href='/loja/meus-pedidos?dist_id=' + this.value + '&status={{ status_atual }}'">
+      {% for l in todas_lojas %}
+        <option value="{{ l.id }}" {% if l.id == loja.id %}selected{% endif %}>{{ l.nome_fantasia }} ({{ l.codigo_loja }})</option>
+      {% endfor %}
+    </select>
+    <a href="{{ url_for('loja_fazer_pedido_view', dist_id=loja.id) }}" class="btn btn-gold"><i class="fa-solid fa-cart-plus"></i> + Novo Pedido por SKU</a>
+  </div>
+</div>
+
+<!-- 3 KPIs DO DISTRIBUIDOR -->
+<div class="kpi-grid">
+  <div class="kpi-card" style="border-left:4px solid #f59e0b;">
+    <div class="kpi-top"><span>Aguardando Aprovação</span><span class="kpi-icon gold"><i class="fa-solid fa-hourglass-half"></i></span></div>
+    <div class="kpi-val mono" style="color:#b45309;">{{ counts.AGUARDANDO_APROVACAO }} pedido(s)</div>
+    <div class="kpi-desc">Em análise de desconto na Fábrica</div>
+  </div>
+  <div class="kpi-card" style="border-left:4px solid #059669;">
+    <div class="kpi-top"><span>Economia em Descontos</span><span class="kpi-icon emerald"><i class="fa-solid fa-percent"></i></span></div>
+    <div class="kpi-val mono" style="color:#059669;">R$ {{ tot_economizado_desc|moeda }}</div>
+    <div class="kpi-desc">Descontos comerciais concedidos pela Fábrica</div>
+  </div>
+  <div class="kpi-card" style="background:linear-gradient(135deg,#07142b,#123166); color:#fff;">
+    <div class="kpi-top" style="color:#dbeafe;"><span>Cashback B2B Acumulado</span><span class="kpi-icon gold"><i class="fa-solid fa-trophy"></i></span></div>
+    <div class="kpi-val mono" style="color:#fcd34d;">R$ {{ tot_cashback_peds|moeda }}</div>
+    <div class="kpi-desc" style="color:#bfdbfe;">Nível {{ tier_loja.nome }} ({{ "%.1f"|format(tier_loja.pct_b2b) }}% por pedido &ge;50 un.)</div>
+  </div>
+</div>
+
+<!-- FILTROS POR STATUS -->
+<div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:16px;">
+  {% for st_c, st_l in [('TODOS','Todos'), ('AGUARDANDO_APROVACAO','Aguardando Fábrica'), ('FATURADO','Aprovado / Faturado'), ('EM_TRANSPORTE','Em Transporte'), ('ENTREGUE','Entregue'), ('RECUSADO','Recusado')] %}
+    <a href="/loja/meus-pedidos?dist_id={{ loja.id }}&status={{ st_c }}"
+      class="btn btn-sm {% if status_atual == st_c %}btn-dark{% else %}btn-outline{% endif %}">
+      {{ st_l }} <span style="opacity:0.75;">({{ counts[st_c] }})</span>
+    </a>
+  {% endfor %}
+</div>
+
+<!-- LISTA DE PEDIDOS DETALHADA POR STATUS -->
+{% for p in pedidos %}
+<div class="panel" style="border-left:5px solid {% if p.status_pedido == 'AGUARDANDO_APROVACAO' %}#f59e0b{% elif p.status_pedido == 'FATURADO' %}#1d4ed8{% elif p.status_pedido == 'EM_TRANSPORTE' %}#0284c7{% elif p.status_pedido == 'ENTREGUE' %}#10b981{% else %}#dc2626{% endif %};">
+  <div class="panel-head">
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <strong class="mono" style="font-size:16px; color:#0a1931;">{{ p.numero_pedido }}</strong>
+      <span style="font-size:12px; color:#64748b;"><i class="fa-regular fa-clock"></i> {{ p.data_pedido }}</span>
+      <span class="badge" style="background:#eef2ff; color:#1e3a8a; border:1px solid #c7d2fe; font-size:11.5px;">
+        <i class="fa-solid fa-credit-card"></i> {{ p.forma_pagamento or 'Boleto' }} &middot; {{ p.prazo_pagamento or '30 dias' }} &middot; 0{{ p.parcelas or 1 }}x
+      </span>
+      {% if p.status_pedido == 'AGUARDANDO_APROVACAO' %}
+        <span class="badge gold"><i class="fa-solid fa-hourglass-half"></i> Aguardando Aprovação da Fábrica</span>
+      {% elif p.status_pedido == 'FATURADO' %}
+        <span class="badge violet"><i class="fa-solid fa-file-invoice"></i> Aprovado &amp; Faturado</span>
+      {% elif p.status_pedido == 'EM_TRANSPORTE' %}
+        <span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc;"><i class="fa-solid fa-truck"></i> Em Transporte</span>
+      {% elif p.status_pedido == 'ENTREGUE' %}
+        <span class="badge green"><i class="fa-solid fa-circle-check"></i> Entregue</span>
+      {% else %}
+        <span class="badge red"><i class="fa-solid fa-ban"></i> Recusado</span>
+      {% endif %}
+    </div>
+    <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:12.5px;">
+      <span>Qtde: <strong class="mono">{{ p.quantidade_total }} un.</strong></span>
+      <span>Bruto: <strong class="mono">R$ {{ p.valor_bruto_calc|moeda }}</strong></span>
+      {% if p.desconto_pct and p.desconto_pct > 0 %}
+        <span class="badge green mono">Desc. Fábrica: {{ "%.1f"|format(p.desconto_pct) }}% (-R$ {{ p.desconto_valor|moeda }})</span>
+      {% endif %}
+      <span>Total Final: <strong class="mono" style="font-size:15px; color:#0a1931;">R$ {{ p.valor_total|moeda }}</strong></span>
+      {% if p.cashback_gerado > 0 %}
+        <span class="badge gold mono">+ R$ {{ p.cashback_gerado|moeda }} Cashback</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="panel-body" style="padding:14px 20px;">
+    {% if p.itens_lista %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>PRODUTO</th>
+              <th style="text-align:right;">QTDE</th>
+              <th style="text-align:right;">VALOR UNIT.</th>
+              <th style="text-align:right;">SUBTOTAL</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for it in p.itens_lista %}
+            <tr>
+              <td><span class="badge slate mono">{{ it.sku }}</span></td>
+              <td><strong>{{ it.nome }}</strong></td>
+              <td class="mono" style="text-align:right; font-weight:700;">{{ it.qtd }} un.</td>
+              <td class="mono" style="text-align:right;">R$ {{ it.preco|moeda }}</td>
+              <td class="mono" style="text-align:right; font-weight:700;">R$ {{ (it.qtd * it.preco)|moeda }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div style="font-size:13px; color:#334155;"><strong>Itens:</strong> {{ p.itens_resumo }}</div>
+    {% endif %}
+
+    {% if p.parecer_aprovador or p.aprovado_por %}
+      {% if p.status_pedido == 'RECUSADO' %}
+        <div style="margin-top:12px; background:#fef2f2; border:1px solid #fca5a5; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#991b1b;">
+          <i class="fa-solid fa-circle-xmark"></i> <strong>Motivo da Recusa ({{ p.aprovado_por or 'Gerência Comercial' }}):</strong> {{ p.parecer_aprovador or 'Pedido recusado pela gerência comercial.' }}
+        </div>
+      {% elif p.status_pedido == 'AGUARDANDO_APROVACAO' %}
+        <div style="margin-top:12px; background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#92400e;">
+          <i class="fa-solid fa-comment-dots"></i> <strong>Comentário da Gerência Comercial ({{ p.aprovado_por or 'Fábrica' }}):</strong> {{ p.parecer_aprovador }}
+        </div>
+      {% else %}
+        <div style="margin-top:12px; background:#ecfdf5; border:1px solid #6ee7b7; border-radius:10px; padding:10px 14px; font-size:12.5px; color:#065f46;">
+          <i class="fa-solid fa-user-check"></i> <strong>Parecer da Gerência Comercial ({{ p.aprovado_por or 'Diretoria' }}):</strong> {{ p.parecer_aprovador or 'Pedido aprovado e faturado com sucesso.' }}
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% else %}
+<div class="panel" style="padding:36px; text-align:center; color:#64748b;">
+  <i class="fa-solid fa-box-open" style="font-size:28px; margin-bottom:8px; color:#94a3b8;"></i>
+  <div>Nenhum pedido encontrado com esse status. <a href="{{ url_for('loja_fazer_pedido_view', dist_id=loja.id) }}" style="color:#1d4ed8; font-weight:700;">Fazer um novo pedido agora &rarr;</a></div>
+</div>
+{% endfor %}
+{% endblock %}

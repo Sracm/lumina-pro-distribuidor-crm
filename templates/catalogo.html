@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Catálogo EAN-13 de Cosméticos{% endblock %}
+{% block breadcrumb %}Catálogo EAN-13{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <div class="eyebrow">PORTFÓLIO DA FÁBRICA · REGRAS DE BONIFICAÇÃO POR SKU</div>
+    <h1>Catálogo de Cosméticos (Códigos de Barras EAN-13)</h1>
+    <p>Cada produto define o <strong>Bônus de Giro Sell-Out (Fábrica &rarr; Distribuidor)</strong> e o <strong>Cashback de Fidelidade (Loja &rarr; Consumidor)</strong>.</p>
+  </div>
+  <button class="btn btn-gold" onclick="document.getElementById('modalNovoProd').classList.add('is-open')">
+    <i class="fa-solid fa-plus"></i> + Novo Cosmético
+  </button>
+</div>
+
+<div class="panel">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>EAN-13 / SKU</th>
+          <th>PRODUTO &amp; LINHA</th>
+          <th>ATACADO B2B</th>
+          <th>SUGERIDO B2C</th>
+          <th>BÔNUS LOJA</th>
+          <th>CASHBACK CLIENTE</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in produtos %}
+        <tr>
+          <td>
+            <div class="mono" style="font-weight:800; color:#0f172a;"><i class="fa-solid fa-barcode" style="color:#d97706;"></i> {{ p.ean13 }}</div>
+            <div class="mono" style="font-size:11px; color:#64748b;">{{ p.sku }}</div>
+          </td>
+          <td>
+            <strong>{{ p.nome }}</strong>
+            <div style="font-size:11px; color:#64748b;">{{ p.linha }} &middot; {{ p.volume }}</div>
+          </td>
+          <td class="mono">R$ {{ p.preco_atacado|moeda }}</td>
+          <td class="mono">R$ {{ p.preco_sugerido_b2c|moeda }}</td>
+          <td><span class="badge gold mono">+ R$ {{ p.bonus_sellout_master|moeda }} / un.</span></td>
+          <td><span class="badge green mono">+ R$ {{ p.cashback_consumidor_loja|moeda }} / un.</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL: NOVO COSMÉTICO -->
+<div class="modal-backdrop" id="modalNovoProd">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3><i class="fa-solid fa-bottle-droplet" style="color:#d97706;"></i> Cadastrar Cosmético no Catálogo</h3>
+      <button class="modal-close" onclick="document.getElementById('modalNovoProd').classList.remove('is-open')">&times;</button>
+    </div>
+    <form method="POST" action="/api/produtos/novo">
+      <div class="modal-body">
+        <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:10px; margin-bottom:10px;">
+          <div><label class="form-label">Código de Barras EAN-13 *</label><input type="text" name="ean13" class="form-control mono" placeholder="7898612340097" required></div>
+          <div><label class="form-label">SKU Interno *</label><input type="text" name="sku" class="form-control mono" placeholder="LUM-CR-07" required></div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label class="form-label">Nome do Cosmético *</label>
+          <input type="text" name="nome" class="form-control" placeholder="Ex: Leave-in Reparador Diamante 250ml" required>
+        </div>
+        <div style="display:grid; grid-template-columns:1.2fr 0.8fr 1fr 1fr; gap:8px; margin-bottom:10px;">
+          <div><label class="form-label">Linha</label><input type="text" name="linha" class="form-control" value="Linha Salão Pro"></div>
+          <div><label class="form-label">Volume</label><input type="text" name="volume" class="form-control" value="300ml"></div>
+          <div><label class="form-label">Atacado (R$)</label><input type="number" step="0.01" name="preco_atacado" class="form-control" value="32.00"></div>
+          <div><label class="form-label">B2C (R$)</label><input type="number" step="0.01" name="preco_sugerido_b2c" class="form-control" value="79.90"></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div><label class="form-label">Bônus Sell-Out Loja (R$)</label><input type="number" step="0.01" name="bonus_sellout_master" class="form-control" value="6.50"></div>
+          <div><label class="form-label">Cashback Consumidor (R$)</label><input type="number" step="0.01" name="cashback_consumidor_loja" class="form-control" value="4.50"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('modalNovoProd').classList.remove('is-open')">Cancelar</button>
+        <button type="submit" class="btn btn-gold">Salvar Cosmético</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

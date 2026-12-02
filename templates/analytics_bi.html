@@ -1,0 +1,832 @@
+{% extends "base.html" %}
+{% block title %}BI Rankings &amp; Cross-Filter · Lumina Pro{% endblock %}
+{% block breadcrumb %}BI Rankings &amp; Inteligência B2B2C{% endblock %}
+
+{% block extra_head %}
+<style>
+  .filter-bar {
+    position: sticky; top: 62px; z-index: 25;
+    background: rgba(10, 25, 49, 0.96); backdrop-filter: blur(12px);
+    color: #fff; border-radius: 16px; padding: 12px 16px; margin-bottom: 18px;
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    box-shadow: 0 10px 26px rgba(10, 25, 49, 0.25);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .filter-pills { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .active-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(245, 158, 11, 0.2); color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    padding: 5px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .active-chip:hover { background: rgba(239, 68, 68, 0.3); color: #fecaca; border-color: #f87171; }
+  .bi-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 18px; }
+  tr.clickable-row { cursor: pointer; transition: background 0.14s, transform 0.1s; }
+  tr.clickable-row:hover td { background: #fffbeb !important; }
+  tr.clickable-row.is-selected td {
+    background: #fef3c7 !important;
+    border-top: 1.5px solid #f59e0b;
+    border-bottom: 1.5px solid #f59e0b;
+    font-weight: 700;
+  }
+  .rank-medal {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 8px; font-size: 11px; font-weight: 800;
+  }
+  .rank-1 { background: #fef3c7; color: #b45309; border: 1px solid #f59e0b; }
+  .rank-2 { background: #f1f5f9; color: #334155; border: 1px solid #94a3b8; }
+  .rank-3 { background: #ffedd5; color: #c2410c; border: 1px solid #fb923c; }
+  .rank-n { background: #f8fafc; color: #64748b; }
+  .mini-bar { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 4px; min-width: 60px; }
+  .mini-bar > div { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f59e0b, #10b981); }
+
+  /* MODAL MATRIZ MÊS A MÊS BI (ZERO ESPREMIDO / ZERO QUEBRA) */
+  #modalBiMesAMes .modal-card {
+    max-width: 1280px !important;
+    width: 97% !important;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+  }
+  #modalBiMesAMes .modal-head { gap: 12px; flex-wrap: wrap; padding: 14px 20px; }
+  #modalBiMesAMes .modal-body { overflow: hidden; flex: 1 1 auto; padding: 0; }
+  #modalBiMesAMes .table-wrap { max-height: 62vh !important; overflow: auto; }
+  #modalBiMesAMes .modal-close {
+    background: rgba(255,255,255,0.16) !important; color: #ffffff !important;
+    border: 1px solid rgba(255,255,255,0.35) !important; width: 32px; height: 32px;
+    border-radius: 9px; font-size: 18px; line-height: 1; display: inline-flex;
+    align-items: center; justify-content: center;
+  }
+  #modalBiMesAMes .modal-close:hover { background: rgba(239,68,68,0.85) !important; border-color: #ef4444 !important; }
+  #tabBiMesAMes { width: 100%; table-layout: auto; }
+  #tabBiMesAMes th, #tabBiMesAMes td { padding: 10px 8px !important; font-size: 11.5px; white-space: nowrap !important; vertical-align: middle; }
+  #tabBiMesAMes th:first-child, #tabBiMesAMes td:first-child {
+    min-width: 200px !important; max-width: 250px; white-space: normal !important;
+    padding-left: 16px !important; position: sticky; left: 0; background: #ffffff; z-index: 1;
+    box-shadow: 4px 0 8px rgba(7,20,43,0.04);
+  }
+  #tabBiMesAMes thead th:first-child { background: #f8fafc; z-index: 2; }
+  #tabBiMesAMes tfoot td:first-child { background: #0c2146 !important; color: #ffffff !important; z-index: 2; }
+  #tabBiMesAMes [data-ativo="0"] { min-width: 44px !important; padding: 10px 5px !important; text-align: center !important; }
+  #tabBiMesAMes [data-ativo="1"] { min-width: 92px !important; padding: 10px 10px !important; }
+  #tabBiMesAMes th:last-child, #tabBiMesAMes td:last-child {
+    min-width: 116px !important; padding-right: 16px !important; position: sticky; right: 0; z-index: 1;
+    box-shadow: -4px 0 10px rgba(7,20,43,0.06);
+  }
+  @media (max-width: 1024px) {
+    .bi-grid-2 { grid-template-columns: 1fr; }
+    .filter-bar { top: 54px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <div class="eyebrow">BUSINESS INTELLIGENCE INTERATIVO · CROSS-FILTERING AO VIVO</div>
+    <h1>Rankings de Consumidores, Produtos &amp; Evolução Mês a Mês</h1>
+    <p><strong>Clique em qualquer linha de qualquer tabela</strong> (ou barra dos gráficos) para filtrar <strong>TODA a página</strong> instantaneamente — clique novamente para remover o filtro.</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <select id="selLojaBI" class="form-control" style="width:auto; padding:8px 12px; font-size:12.5px;" onchange="setFiltroLoja(this.value)">
+      <option value="">Todas as Lojas / Distribuidores</option>
+      {% for l in lojas %}
+        <option value="{{ l.codigo_loja }}" {% if loja_inicial == l.codigo_loja %}selected{% endif %}>{{ l.nome_fantasia }} ({{ l.codigo_loja }})</option>
+      {% endfor %}
+    </select>
+    <select id="selAnoBI" class="form-control mono" style="width:auto; padding:8px 12px; font-size:12.5px;" onchange="setFiltroAno(this.value)">
+      <option value="">Todos os Anos</option>
+    </select>
+    <select id="selMesBI" class="form-control" style="width:auto; padding:8px 12px; font-size:12.5px;" onchange="setFiltroMesNum(this.value)">
+      <option value="">Todos os Meses</option>
+      <option value="01">Janeiro</option>
+      <option value="02">Fevereiro</option>
+      <option value="03">Março</option>
+      <option value="04">Abril</option>
+      <option value="05">Maio</option>
+      <option value="06">Junho</option>
+      <option value="07">Julho</option>
+      <option value="08">Agosto</option>
+      <option value="09">Setembro</option>
+      <option value="10">Outubro</option>
+      <option value="11">Novembro</option>
+      <option value="12">Dezembro</option>
+    </select>
+    <button type="button" class="btn btn-outline btn-sm" onclick="limparFiltrosBI()"><i class="fa-solid fa-rotate-left"></i> Limpar Filtros</button>
+  </div>
+</div>
+
+<!-- BARRA FLUTUANTE DE FILTROS ATIVOS (ESTILO POWER BI) -->
+<div class="filter-bar">
+  <div class="filter-pills" id="activePillsWrap">
+    <span style="font-size:12px; color:#cbd5e1;"><i class="fa-solid fa-filter" style="color:#fbbf24;"></i> Nenhum filtro selecionado — exibindo <strong>100% da base</strong>. Clique em qualquer consumidor, produto ou mês abaixo!</span>
+  </div>
+  <div style="display:flex; align-items:center; gap:10px; font-size:12px;">
+    <span class="mono" style="color:#34d399; font-weight:700;" id="lblLinhasFiltradas">0 vendas</span>
+    <button type="button" class="btn btn-gold btn-sm" onclick="exportarCsvFiltrado()"><i class="fa-solid fa-download"></i> CSV Filtrado</button>
+  </div>
+</div>
+
+<!-- 5 KPIs DINÂMICOS -->
+<div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));">
+  <div class="kpi-card">
+    <div class="kpi-top"><span>Qtde Produtos Vendidos</span><span class="kpi-icon violet"><i class="fa-solid fa-boxes-stacked"></i></span></div>
+    <div class="kpi-val mono" id="kpiQtde">0</div>
+    <div class="kpi-desc" id="kpiQtdeSub">unidades validadas EAN-13</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top"><span>Valor Vendido (B2C)</span><span class="kpi-icon gold"><i class="fa-solid fa-sack-dollar"></i></span></div>
+    <div class="kpi-val mono" id="kpiValor">R$ 0,00</div>
+    <div class="kpi-desc" id="kpiTicketSub">Ticket médio R$ 0,00</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top"><span>Cashback Consumidor</span><span class="kpi-icon emerald"><i class="fa-solid fa-wallet"></i></span></div>
+    <div class="kpi-val mono" style="color:#059669;" id="kpiCbCliente">R$ 0,00</div>
+    <div class="kpi-desc">Saldo exclusivo na loja (B2C)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-top"><span>Bônus Distribuidor</span><span class="kpi-icon gold"><i class="fa-solid fa-store"></i></span></div>
+    <div class="kpi-val mono" style="color:#b45309;" id="kpiBonusLoja">R$ 0,00</div>
+    <div class="kpi-desc">Bônus de giro (Fábrica &rarr; Loja)</div>
+  </div>
+  <div class="kpi-card" style="background:linear-gradient(135deg,#07142b,#123166); color:#fff;">
+    <div class="kpi-top" style="color:#dbeafe;"><span>Total Bonificação / Cashback</span><span class="kpi-icon gold"><i class="fa-solid fa-trophy"></i></span></div>
+    <div class="kpi-val mono" style="color:#fcd34d;" id="kpiTotalBonif">R$ 0,00</div>
+    <div class="kpi-desc" style="color:#bfdbfe;">Soma Cashback Cliente + Bônus Loja</div>
+  </div>
+</div>
+
+<!-- GRÁFICOS INTERATIVOS (CLICÁVEIS) -->
+<div class="bi-grid-2">
+  <div class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div><h2>Evolução Mês a Mês (Valor vs. Cashback Total)</h2><p>Clique em qualquer mês no gráfico para filtrar a página.</p></div>
+    </div>
+    <div class="panel-body" style="height:250px;"><canvas id="chartMesMes"></canvas></div>
+  </div>
+  <div class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div><h2>Top Produtos por Valor Vendido (R$)</h2><p>Clique em qualquer barra para filtrar pelo produto.</p></div>
+    </div>
+    <div class="panel-body" style="height:250px;"><canvas id="chartTopProd"></canvas></div>
+  </div>
+</div>
+
+<!-- TABELA 1: RANKING DOS CONSUMIDORES QUE MAIS COMPRAM -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2><i class="fa-solid fa-crown" style="color:#d97706;"></i> 1. Ranking dos Consumidores que Mais Compram (10 Clientes)</h2>
+      <p>Clique em qualquer consumidor para cruzar os produtos comprados e a evolução mês a mês dele.</p>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span class="badge gold" id="cntTabCons">0 clientes</span>
+      <button type="button" class="btn btn-outline btn-sm"
+        title="Abrir Visão Consolidada Mês a Mês dos Consumidores (JAN–DEZ)"
+        onclick="abrirMatrizBiMes('CONSUMIDOR')"
+        style="border-color:#d97706; color:#b45309; white-space:nowrap;">
+        <i class="fa-solid fa-calendar-days"></i> Mês a Mês
+      </button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>NOME DO CONSUMIDOR</th>
+          <th>PRODUTO PRINCIPAL / MIX</th>
+          <th style="text-align:right;">QTDE</th>
+          <th style="text-align:right;">VALOR (R$)</th>
+          <th style="text-align:right;">CASHBACK CLIENTE</th>
+          <th style="text-align:right;">BÔNUS LOJA</th>
+          <th style="text-align:right;">TOTAL BONIF. / CASHBACK</th>
+        </tr>
+      </thead>
+      <tbody id="tbodyRankingConsumidores"></tbody>
+      <tfoot id="tfootRankingConsumidores"></tfoot>
+    </table>
+  </div>
+</div>
+
+<!-- TABELA 2: RANKING DOS PRODUTOS MAIS VENDIDOS -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2><i class="fa-solid fa-fire" style="color:#e11d48;"></i> 2. Ranking dos Produtos Mais Vendidos</h2>
+      <p>Clique em qualquer produto para filtrar quem mais comprou e o desempenho mês a mês dele.</p>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span class="badge violet" id="cntTabProd">0 produtos</span>
+      <button type="button" class="btn btn-outline btn-sm"
+        title="Abrir Visão Consolidada Mês a Mês dos Produtos (JAN–DEZ)"
+        onclick="abrirMatrizBiMes('PRODUTO')"
+        style="border-color:#7c3aed; color:#7c3aed; white-space:nowrap;">
+        <i class="fa-solid fa-calendar-days"></i> Mês a Mês
+      </button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>NOME DO PRODUTO (EAN-13)</th>
+          <th style="text-align:right;">QTDE</th>
+          <th style="text-align:right;">VALOR (R$)</th>
+          <th style="text-align:right;">CASHBACK CLIENTE</th>
+          <th style="text-align:right;">BÔNUS LOJA</th>
+          <th style="text-align:right;">TOTAL CASHBACK</th>
+          <th>PARTICIPAÇÃO</th>
+        </tr>
+      </thead>
+      <tbody id="tbodyRankingProdutos"></tbody>
+      <tfoot id="tfootRankingProdutos"></tfoot>
+    </table>
+  </div>
+</div>
+
+<!-- TABELAS 3 E 4 LADO A LADO (RESPONSIVAS): MÊS A MÊS POR PRODUTO & MÊS A MÊS POR CONSUMIDOR -->
+<div class="bi-grid-2">
+  <!-- TABELA 3: MÊS A MÊS POR PRODUTO -->
+  <div class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div>
+        <h2><i class="fa-solid fa-calendar-days" style="color:#7c3aed;"></i> 3. Ranking Mês a Mês — Por Produto</h2>
+        <p>Clique na linha para filtrar por Mês + Produto simultaneamente.</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:7px;">
+        <span class="badge slate" id="cntTabMesProd">0 linhas</span>
+        <button type="button" class="btn btn-outline btn-sm"
+          title="Abrir Matriz Horizontal Mês a Mês (JAN–DEZ) por Produto"
+          onclick="abrirMatrizBiMes('PRODUTO')"
+          style="border-color:#7c3aed; color:#7c3aed; white-space:nowrap;">
+          <i class="fa-solid fa-calendar-days"></i> Mês a Mês
+        </button>
+      </div>
+    </div>
+    <div class="table-wrap" style="max-height:420px; overflow-y:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>MÊS</th>
+            <th>NOME DO PRODUTO</th>
+            <th style="text-align:right; white-space:nowrap;">QTDE</th>
+            <th style="text-align:right; white-space:nowrap;">VALOR</th>
+            <th style="text-align:right; white-space:nowrap;">CASHBACK</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyMesProduto"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TABELA 4: MÊS A MÊS POR CONSUMIDOR -->
+  <div class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div>
+        <h2><i class="fa-solid fa-user-clock" style="color:#059669;"></i> 4. Ranking Mês a Mês — Por Consumidor</h2>
+        <p>Clique na linha para filtrar por Mês + Consumidor simultaneamente.</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:7px;">
+        <span class="badge slate" id="cntTabMesCons">0 linhas</span>
+        <button type="button" class="btn btn-outline btn-sm"
+          title="Abrir Matriz Horizontal Mês a Mês (JAN–DEZ) por Consumidor"
+          onclick="abrirMatrizBiMes('CONSUMIDOR')"
+          style="border-color:#059669; color:#059669; white-space:nowrap;">
+          <i class="fa-solid fa-calendar-days"></i> Mês a Mês
+        </button>
+      </div>
+    </div>
+    <div class="table-wrap" style="max-height:420px; overflow-y:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>MÊS</th>
+            <th>NOME DO CONSUMIDOR</th>
+            <th style="text-align:right; white-space:nowrap;">QTDE</th>
+            <th style="text-align:right; white-space:nowrap;">VALOR</th>
+            <th style="text-align:right; white-space:nowrap;">CASHBACK</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyMesConsumidor"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EXECUTIVO: MATRIZ MÊS A MÊS (POR PRODUTO OU POR CONSUMIDOR · JAN A DEZ + TOTAL) -->
+<div class="modal-backdrop" id="modalBiMesAMes">
+  <div class="modal-card">
+    <div class="modal-head" style="background:linear-gradient(135deg,#07142b,#0f2b5b); color:#ffffff;">
+      <div>
+        <h3 style="color:#ffffff; margin:0;" id="biMesTitulo"><i class="fa-solid fa-calendar-days" style="color:#fbbf24;"></i> Matriz Mês a Mês</h3>
+        <div style="font-size:11.5px; color:#bfdbfe; margin-top:2px;" id="biMesSub">Consolidado mensal respeitando os filtros ativos da página</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <div style="display:inline-flex; background:rgba(255,255,255,0.1); border-radius:8px; padding:2px; border:1px solid rgba(255,255,255,0.2);">
+          <button type="button" class="btn btn-sm bi-met-btn" data-met="valor" onclick="trocarMetricaBiMes('valor')"
+            style="background:#f59e0b; color:#07142b; border:none; font-size:11px; padding:4px 9px;">Valor (R$)</button>
+          <button type="button" class="btn btn-sm bi-met-btn" data-met="cashback" onclick="trocarMetricaBiMes('cashback')"
+            style="background:transparent; color:#e2e8f0; border:none; font-size:11px; padding:4px 9px;">Cashback (R$)</button>
+          <button type="button" class="btn btn-sm bi-met-btn" data-met="qtde" onclick="trocarMetricaBiMes('qtde')"
+            style="background:transparent; color:#e2e8f0; border:none; font-size:11px; padding:4px 9px;">Qtde (un.)</button>
+        </div>
+        <button type="button" id="btnToggleBiMesAtivo" class="btn btn-sm"
+          style="background:rgba(255,255,255,0.12); color:#ffffff; border:1px solid rgba(255,255,255,0.28); font-size:11px;"
+          onclick="toggleBiMesesAtivos()">
+          <i class="fa-solid fa-filter"></i> Somente c/ Movimento
+        </button>
+        <button type="button" class="btn btn-sm"
+          style="background:#10b981; color:#ffffff; border:none; font-size:11px;"
+          onclick="exportarBiMesCsv()">
+          <i class="fa-solid fa-file-csv"></i> CSV
+        </button>
+        <button class="modal-close" onclick="document.getElementById('modalBiMesAMes').classList.remove('is-open')">&times;</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="table-wrap">
+        <table class="data-table" id="tabBiMesAMes">
+          <thead id="biMesThead"></thead>
+          <tbody id="biMesTbody"></tbody>
+          <tfoot id="biMesTfoot"></tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="modal-foot" style="justify-content:space-between;">
+      <span style="font-size:11.5px; color:#64748b;"><i class="fa-solid fa-sparkles"></i> Alterne entre <strong>Valor (R$)</strong>, <strong>Cashback (R$)</strong> e <strong>Qtde (un.)</strong> no topo. Os filtros de loja da página são aplicados automaticamente.</span>
+      <button type="button" class="btn btn-dark btn-sm" onclick="document.getElementById('modalBiMesAMes').classList.remove('is-open')">Fechar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const RAW_DATA = {{ dataset|tojson }};
+  const MESES_LABEL = {'01':'Jan','02':'Fev','03':'Mar','04':'Abr','05':'Mai','06':'Jun','07':'Jul','08':'Ago','09':'Set','10':'Out','11':'Nov','12':'Dez'};
+
+  const state = {
+    loja: {{ loja_inicial|tojson }} || '',
+    ano: '',
+    mesNum: '',
+    consumidor: '',
+    produto: '',
+    mes: ''
+  };
+
+  // Popula dinamicamente os anos disponíveis na base
+  (function initAnosBI() {
+    const anos = Array.from(new Set(RAW_DATA.map(r => (r.mes_ano || '').slice(0, 4)).filter(Boolean))).sort().reverse();
+    const sel = document.getElementById('selAnoBI');
+    anos.forEach(a => {
+      const opt = document.createElement('option');
+      opt.value = a;
+      opt.textContent = 'Ano ' + a;
+      sel.appendChild(opt);
+    });
+  })();
+
+  let chartMesInst = null;
+  let chartProdInst = null;
+
+  function fmtRS(v) {
+    return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function fmtMes(ym) {
+    if (!ym || !ym.includes('-')) return ym || '--';
+    const [y, m] = ym.split('-');
+    return `${MESES_LABEL[m] || m}/${y}`;
+  }
+  function medalHtml(idx) {
+    const cls = idx === 0 ? 'rank-1' : (idx === 1 ? 'rank-2' : (idx === 2 ? 'rank-3' : 'rank-n'));
+    return `<span class="rank-medal ${cls}">${idx + 1}º</span>`;
+  }
+
+  function filtrarBase() {
+    return RAW_DATA.filter(r => {
+      if (state.loja && r.codigo_loja !== state.loja) return false;
+      if (state.ano && !(r.mes_ano || '').startsWith(state.ano + '-')) return false;
+      if (state.mesNum && (r.mes_ano || '').slice(5, 7) !== state.mesNum) return false;
+      if (state.consumidor && r.consumidor_nome !== state.consumidor) return false;
+      if (state.produto && r.produto_nome !== state.produto) return false;
+      if (state.mes && r.mes_ano !== state.mes) return false;
+      return true;
+    });
+  }
+
+  function setFiltroLoja(v) { state.loja = v; renderAll(); }
+  function setFiltroAno(v) { state.ano = v; state.mes = ''; renderAll(); }
+  function setFiltroMesNum(v) { state.mesNum = v; state.mes = ''; renderAll(); }
+  function toggleConsumidor(nome) { state.consumidor = (state.consumidor === nome) ? '' : nome; renderAll(); }
+  function toggleProduto(nome) { state.produto = (state.produto === nome) ? '' : nome; renderAll(); }
+  function toggleMes(ym) {
+    state.mes = (state.mes === ym) ? '' : ym;
+    state.ano = '';
+    state.mesNum = '';
+    document.getElementById('selAnoBI').value = '';
+    document.getElementById('selMesBI').value = '';
+    renderAll();
+  }
+  function toggleMesProduto(ym, prod) {
+    if (state.mes === ym && state.produto === prod) { state.mes = ''; state.produto = ''; }
+    else { state.mes = ym; state.produto = prod; }
+    renderAll();
+  }
+  function toggleMesConsumidor(ym, cons) {
+    if (state.mes === ym && state.consumidor === cons) { state.mes = ''; state.consumidor = ''; }
+    else { state.mes = ym; state.consumidor = cons; }
+    renderAll();
+  }
+  function limparFiltrosBI() {
+    state.loja = ''; state.ano = ''; state.mesNum = ''; state.consumidor = ''; state.produto = ''; state.mes = '';
+    document.getElementById('selLojaBI').value = '';
+    document.getElementById('selAnoBI').value = '';
+    document.getElementById('selMesBI').value = '';
+    renderAll();
+  }
+
+  function renderPills(rows) {
+    const wrap = document.getElementById('activePillsWrap');
+    const chips = [];
+    if (state.loja) chips.push(`<span class="active-chip" onclick="setFiltroLoja(''); document.getElementById('selLojaBI').value='';">Loja: ${state.loja} &times;</span>`);
+    if (state.ano) chips.push(`<span class="active-chip" onclick="setFiltroAno(''); document.getElementById('selAnoBI').value='';">Ano: ${state.ano} &times;</span>`);
+    if (state.mesNum) chips.push(`<span class="active-chip" onclick="setFiltroMesNum(''); document.getElementById('selMesBI').value='';">Mês: ${MESES_LABEL[state.mesNum] || state.mesNum} &times;</span>`);
+    if (state.mes) chips.push(`<span class="active-chip" onclick="toggleMes('${state.mes}')">Mês: ${fmtMes(state.mes)} &times;</span>`);
+    if (state.consumidor) chips.push(`<span class="active-chip" onclick="toggleConsumidor('${state.consumidor.replace(/'/g, "\\'")}')">Consumidor: ${state.consumidor} &times;</span>`);
+    if (state.produto) chips.push(`<span class="active-chip" onclick="toggleProduto('${state.produto.replace(/'/g, "\\'")}')">Produto: ${state.produto.slice(0,26)} &times;</span>`);
+
+    if (chips.length === 0) {
+      wrap.innerHTML = `<span style="font-size:12px; color:#cbd5e1;"><i class="fa-solid fa-filter" style="color:#fbbf24;"></i> Sem filtros ativos — clique em qualquer linha das 4 tabelas abaixo para filtrar toda a página!</span>`;
+    } else {
+      wrap.innerHTML = `<span style="font-size:11.5px; color:#94a3b8; font-weight:700;">FILTROS ATIVOS:</span>` + chips.join('');
+    }
+    document.getElementById('lblLinhasFiltradas').textContent = `${rows.length} vendas filtradas`;
+  }
+
+  function renderAll() {
+    const rows = filtrarBase();
+    renderPills(rows);
+
+    // 1. KPIs
+    const totQtde = rows.reduce((a, r) => a + Number(r.quantidade || 1), 0);
+    const totVal = rows.reduce((a, r) => a + Number(r.valor_venda || 0), 0);
+    const totCbCli = rows.reduce((a, r) => a + Number(r.cashback_loja_consumidor || 0), 0);
+    const totBonLoja = rows.reduce((a, r) => a + Number(r.bonus_master_loja || 0), 0);
+    const totBonif = totCbCli + totBonLoja;
+    const ticket = rows.length ? (totVal / rows.length) : 0;
+
+    document.getElementById('kpiQtde').textContent = totQtde.toLocaleString('pt-BR');
+    document.getElementById('kpiValor').textContent = fmtRS(totVal);
+    document.getElementById('kpiTicketSub').textContent = `Ticket médio ${fmtRS(ticket)} / compra`;
+    document.getElementById('kpiCbCliente').textContent = fmtRS(totCbCli);
+    document.getElementById('kpiBonusLoja').textContent = fmtRS(totBonLoja);
+    document.getElementById('kpiTotalBonif').textContent = fmtRS(totBonif);
+
+    // 2. Agregação Tabela 1: Ranking Consumidores
+    const byCons = {};
+    rows.forEach(r => {
+      if (!byCons[r.consumidor_nome]) {
+        byCons[r.consumidor_nome] = { nome: r.consumidor_nome, cidade: r.consumidor_cidade, qtde: 0, valor: 0, cbCli: 0, bonLoja: 0, prods: {} };
+      }
+      const o = byCons[r.consumidor_nome];
+      o.qtde += Number(r.quantidade || 1);
+      o.valor += Number(r.valor_venda || 0);
+      o.cbCli += Number(r.cashback_loja_consumidor || 0);
+      o.bonLoja += Number(r.bonus_master_loja || 0);
+      o.prods[r.produto_nome] = (o.prods[r.produto_nome] || 0) + Number(r.quantidade || 1);
+    });
+    const listCons = Object.values(byCons).map(o => {
+      const topProd = Object.entries(o.prods).sort((a, b) => b[1] - a[1])[0];
+      const mixCount = Object.keys(o.prods).length;
+      return { ...o, topProd: topProd ? topProd[0] : '--', mixCount, totalBonif: o.cbCli + o.bonLoja };
+    }).sort((a, b) => b.valor - a.valor);
+
+    document.getElementById('cntTabCons').textContent = `${listCons.length} consumidor(es)`;
+    document.getElementById('tbodyRankingConsumidores').innerHTML = listCons.map((c, idx) => `
+      <tr class="clickable-row ${state.consumidor === c.nome ? 'is-selected' : ''}" onclick="toggleConsumidor('${c.nome.replace(/'/g, "\\'")}')">
+        <td>${medalHtml(idx)}</td>
+        <td><strong>${c.nome}</strong><div style="font-size:11px; color:#64748b;">${c.cidade || ''}</div></td>
+        <td><span style="font-weight:600; color:#334155;">${c.topProd}</span><div style="font-size:10.5px; color:#94a3b8;">${c.mixCount} SKU(s) diferentes</div></td>
+        <td class="mono" style="text-align:right; font-weight:700;">${c.qtde} un.</td>
+        <td class="mono" style="text-align:right; font-weight:800;">${fmtRS(c.valor)}</td>
+        <td class="mono" style="text-align:right; color:#059669; font-weight:700;">${fmtRS(c.cbCli)}</td>
+        <td class="mono" style="text-align:right; color:#b45309; font-weight:700;">${fmtRS(c.bonLoja)}</td>
+        <td class="mono" style="text-align:right;"><span class="badge gold">${fmtRS(c.totalBonif)}</span></td>
+      </tr>
+    `).join('') || `<tr><td colspan="8" style="text-align:center; padding:20px; color:#64748b;">Sem registros para o filtro atual.</td></tr>`;
+    document.getElementById('tfootRankingConsumidores').innerHTML = listCons.length ? `
+      <tr style="background:#f1f5f9; border-top:2px solid #0c2146; font-weight:800; color:#0a1931;">
+        <td colspan="3">TOTAL (${listCons.length} consumidores)</td>
+        <td class="mono" style="text-align:right;">${totQtde} un.</td>
+        <td class="mono" style="text-align:right;">${fmtRS(totVal)}</td>
+        <td class="mono" style="text-align:right; color:#059669;">${fmtRS(totCbCli)}</td>
+        <td class="mono" style="text-align:right; color:#b45309;">${fmtRS(totBonLoja)}</td>
+        <td class="mono" style="text-align:right; color:#1d4ed8;">${fmtRS(totBonif)}</td>
+      </tr>
+    ` : '';
+
+    // 3. Agregação Tabela 2: Ranking Produtos
+    const byProd = {};
+    rows.forEach(r => {
+      if (!byProd[r.produto_nome]) {
+        byProd[r.produto_nome] = { nome: r.produto_nome, ean: r.produto_ean, qtde: 0, valor: 0, cbCli: 0, bonLoja: 0 };
+      }
+      const o = byProd[r.produto_nome];
+      o.qtde += Number(r.quantidade || 1);
+      o.valor += Number(r.valor_venda || 0);
+      o.cbCli += Number(r.cashback_loja_consumidor || 0);
+      o.bonLoja += Number(r.bonus_master_loja || 0);
+    });
+    const listProd = Object.values(byProd).map(o => ({
+      ...o, totalBonif: o.cbCli + o.bonLoja, share: totVal > 0 ? (o.valor / totVal) * 100 : 0
+    })).sort((a, b) => b.qtde - a.qtde || b.valor - a.valor);
+
+    document.getElementById('cntTabProd').textContent = `${listProd.length} produto(s)`;
+    document.getElementById('tbodyRankingProdutos').innerHTML = listProd.map((p, idx) => `
+      <tr class="clickable-row ${state.produto === p.nome ? 'is-selected' : ''}" onclick="toggleProduto('${p.nome.replace(/'/g, "\\'")}')">
+        <td>${medalHtml(idx)}</td>
+        <td><strong>${p.nome}</strong><div class="mono" style="font-size:10.5px; color:#64748b;">EAN ${p.ean}</div></td>
+        <td class="mono" style="text-align:right; font-weight:800;">${p.qtde} un.</td>
+        <td class="mono" style="text-align:right; font-weight:800;">${fmtRS(p.valor)}</td>
+        <td class="mono" style="text-align:right; color:#059669; font-weight:700;">${fmtRS(p.cbCli)}</td>
+        <td class="mono" style="text-align:right; color:#b45309; font-weight:700;">${fmtRS(p.bonLoja)}</td>
+        <td class="mono" style="text-align:right;"><span class="badge green">${fmtRS(p.totalBonif)}</span></td>
+        <td>
+          <div class="mono" style="font-size:11px; font-weight:700;">${p.share.toFixed(1)}%</div>
+          <div class="mini-bar"><div style="width:${Math.min(100, p.share)}%;"></div></div>
+        </td>
+      </tr>
+    `).join('') || `<tr><td colspan="8" style="text-align:center; padding:20px; color:#64748b;">Sem registros.</td></tr>`;
+    document.getElementById('tfootRankingProdutos').innerHTML = listProd.length ? `
+      <tr style="background:#f1f5f9; border-top:2px solid #0c2146; font-weight:800; color:#0a1931;">
+        <td colspan="2">TOTAL (${listProd.length} produtos)</td>
+        <td class="mono" style="text-align:right;">${totQtde} un.</td>
+        <td class="mono" style="text-align:right;">${fmtRS(totVal)}</td>
+        <td class="mono" style="text-align:right; color:#059669;">${fmtRS(totCbCli)}</td>
+        <td class="mono" style="text-align:right; color:#b45309;">${fmtRS(totBonLoja)}</td>
+        <td class="mono" style="text-align:right; color:#059669;">${fmtRS(totBonif)}</td>
+        <td class="mono" style="font-size:11.5px;">100,0%</td>
+      </tr>
+    ` : '';
+
+    // 4. Agregação Tabela 3: Mês a Mês por Produto
+    const byMP = {};
+    rows.forEach(r => {
+      const k = r.mes_ano + '||' + r.produto_nome;
+      if (!byMP[k]) byMP[k] = { mes: r.mes_ano, nome: r.produto_nome, qtde: 0, valor: 0, totalBonif: 0 };
+      byMP[k].qtde += Number(r.quantidade || 1);
+      byMP[k].valor += Number(r.valor_venda || 0);
+      byMP[k].totalBonif += Number(r.total_bonificacao || 0);
+    });
+    const listMP = Object.values(byMP).sort((a, b) => b.mes.localeCompare(a.mes) || b.valor - a.valor);
+    document.getElementById('cntTabMesProd').textContent = `${listMP.length} linhas`;
+    document.getElementById('tbodyMesProduto').innerHTML = listMP.map(x => `
+      <tr class="clickable-row ${(state.mes === x.mes && state.produto === x.nome) ? 'is-selected' : ''}" onclick="toggleMesProduto('${x.mes}', '${x.nome.replace(/'/g, "\\'")}')">
+        <td style="white-space:nowrap;"><span class="badge slate mono">${fmtMes(x.mes)}</span></td>
+        <td style="font-weight:600;">${x.nome}</td>
+        <td class="mono" style="text-align:right; font-weight:700; white-space:nowrap;">${x.qtde}</td>
+        <td class="mono" style="text-align:right; font-weight:700; white-space:nowrap;">${fmtRS(x.valor)}</td>
+        <td class="mono" style="text-align:right; color:#059669; font-weight:800; white-space:nowrap;">${fmtRS(x.totalBonif)}</td>
+      </tr>
+    `).join('') || `<tr><td colspan="5" style="text-align:center; padding:18px; color:#64748b;">Sem registros.</td></tr>`;
+
+    // 5. Agregação Tabela 4: Mês a Mês por Consumidor
+    const byMC = {};
+    rows.forEach(r => {
+      const k = r.mes_ano + '||' + r.consumidor_nome;
+      if (!byMC[k]) byMC[k] = { mes: r.mes_ano, nome: r.consumidor_nome, qtde: 0, valor: 0, totalBonif: 0 };
+      byMC[k].qtde += Number(r.quantidade || 1);
+      byMC[k].valor += Number(r.valor_venda || 0);
+      byMC[k].totalBonif += Number(r.total_bonificacao || 0);
+    });
+    const listMC = Object.values(byMC).sort((a, b) => b.mes.localeCompare(a.mes) || b.valor - a.valor);
+    document.getElementById('cntTabMesCons').textContent = `${listMC.length} linhas`;
+    document.getElementById('tbodyMesConsumidor').innerHTML = listMC.map(x => `
+      <tr class="clickable-row ${(state.mes === x.mes && state.consumidor === x.nome) ? 'is-selected' : ''}" onclick="toggleMesConsumidor('${x.mes}', '${x.nome.replace(/'/g, "\\'")}')">
+        <td style="white-space:nowrap;"><span class="badge slate mono">${fmtMes(x.mes)}</span></td>
+        <td style="font-weight:600;">${x.nome}</td>
+        <td class="mono" style="text-align:right; font-weight:700; white-space:nowrap;">${x.qtde}</td>
+        <td class="mono" style="text-align:right; font-weight:700; white-space:nowrap;">${fmtRS(x.valor)}</td>
+        <td class="mono" style="text-align:right; color:#b45309; font-weight:800; white-space:nowrap;">${fmtRS(x.totalBonif)}</td>
+      </tr>
+    `).join('') || `<tr><td colspan="5" style="text-align:center; padding:18px; color:#64748b;">Sem registros.</td></tr>`;
+
+    // 6. Gráficos Interativos
+    const byMes = {};
+    rows.forEach(r => {
+      if (!byMes[r.mes_ano]) byMes[r.mes_ano] = { mes: r.mes_ano, valor: 0, bonif: 0 };
+      byMes[r.mes_ano].valor += Number(r.valor_venda || 0);
+      byMes[r.mes_ano].bonif += Number(r.total_bonificacao || 0);
+    });
+    const mesesOrd = Object.values(byMes).sort((a, b) => a.mes.localeCompare(b.mes));
+
+    if (chartMesInst) chartMesInst.destroy();
+    chartMesInst = new Chart(document.getElementById('chartMesMes'), {
+      type: 'bar',
+      data: {
+        labels: mesesOrd.map(m => fmtMes(m.mes)),
+        datasets: [
+          { label: 'Valor Vendido (R$)', data: mesesOrd.map(m => Number(m.valor.toFixed(2))), backgroundColor: '#0b1120', borderRadius: 7 },
+          { label: 'Total Cashback/Bonif. (R$)', data: mesesOrd.map(m => Number(m.bonif.toFixed(2))), backgroundColor: '#f59e0b', borderRadius: 7 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        onClick: (_, els) => { if (els.length) toggleMes(mesesOrd[els[0].index].mes); }
+      }
+    });
+
+    if (chartProdInst) chartProdInst.destroy();
+    chartProdInst = new Chart(document.getElementById('chartTopProd'), {
+      type: 'bar',
+      data: {
+        labels: listProd.map(p => p.nome.split(' ').slice(0, 2).join(' ')),
+        datasets: [{ label: 'Valor Vendido (R$)', data: listProd.map(p => Number(p.valor.toFixed(2))), backgroundColor: '#059669', borderRadius: 7 }]
+      },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        onClick: (_, els) => { if (els.length) toggleProduto(listProd[els[0].index].nome); }
+      }
+    });
+  }
+
+  function exportarCsvFiltrado() {
+    const rows = filtrarBase();
+    const header = ['PROTOCOLO','DATA_HORA','MES','LOJA','CONSUMIDOR','PRODUTO','EAN13','QTDE','VALOR_RS','CASHBACK_CLIENTE','BONUS_LOJA','TOTAL_BONIFICACAO'];
+    const lines = [header.join(';')];
+    rows.forEach(r => {
+      lines.push([r.protocolo, r.data_hora, r.mes_ano, r.codigo_loja, r.consumidor_nome, r.produto_nome, r.produto_ean, r.quantidade, r.valor_venda.toFixed(2), r.cashback_loja_consumidor.toFixed(2), r.bonus_master_loja.toFixed(2), r.total_bonificacao.toFixed(2)].join(';'));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'lumina_pro_rankings_filtrados.csv';
+    a.click();
+  }
+
+  // =========================================================================
+  // MATRIZ HORIZONTAL MÊS A MÊS (JAN A DEZ + TOTAL) — PRODUTO OU CONSUMIDOR
+  // =========================================================================
+  const MESES_CODS = ['01','02','03','04','05','06','07','08','09','10','11','12'];
+  const MESES_UP = {'01':'JAN','02':'FEV','03':'MAR','04':'ABR','05':'MAI','06':'JUN','07':'JUL','08':'AGO','09':'SET','10':'OUT','11':'NOV','12':'DEZ'};
+  let _biMesModo = 'PRODUTO';
+  let _biMesMetrica = 'valor';
+  let _biSomenteAtivos = false;
+
+  function abrirMatrizBiMes(modo) {
+    _biMesModo = modo || 'PRODUTO';
+    _biMesMetrica = 'valor';
+    _biSomenteAtivos = false;
+    document.getElementById('btnToggleBiMesAtivo').innerHTML = '<i class="fa-solid fa-filter"></i> Somente c/ Movimento';
+    document.querySelectorAll('.bi-met-btn').forEach(b => {
+      const on = b.dataset.met === 'valor';
+      b.style.background = on ? '#f59e0b' : 'transparent';
+      b.style.color = on ? '#07142b' : '#e2e8f0';
+    });
+    renderMatrizBiMes();
+    document.getElementById('modalBiMesAMes').classList.add('is-open');
+  }
+
+  function trocarMetricaBiMes(met) {
+    _biMesMetrica = met;
+    document.querySelectorAll('.bi-met-btn').forEach(b => {
+      const on = b.dataset.met === met;
+      b.style.background = on ? '#f59e0b' : 'transparent';
+      b.style.color = on ? '#07142b' : '#e2e8f0';
+    });
+    renderMatrizBiMes();
+  }
+
+  function toggleBiMesesAtivos() {
+    _biSomenteAtivos = !_biSomenteAtivos;
+    document.querySelectorAll('#tabBiMesAMes .col-bi-mes').forEach(el => {
+      el.style.display = (_biSomenteAtivos && el.dataset.ativo === '0') ? 'none' : '';
+    });
+    document.getElementById('btnToggleBiMesAtivo').innerHTML = _biSomenteAtivos
+      ? '<i class="fa-solid fa-calendar"></i> Mostrar 12 Meses'
+      : '<i class="fa-solid fa-filter"></i> Somente c/ Movimento';
+  }
+
+  function fmtBiVal(v, met) {
+    if (!v) return '&mdash;';
+    if (met === 'qtde') return `${v} un.`;
+    return fmtRS(v);
+  }
+
+  function renderMatrizBiMes() {
+    const rows = filtrarBase();
+    const isProd = _biMesModo === 'PRODUTO';
+    const lojaLbl = state.loja ? `Loja ${state.loja}` : 'Todas as Lojas';
+    document.getElementById('biMesTitulo').innerHTML = isProd
+      ? `<i class="fa-solid fa-calendar-days" style="color:#fbbf24;"></i> Ranking Mês a Mês — Por Produto (${lojaLbl})`
+      : `<i class="fa-solid fa-user-clock" style="color:#34d399;"></i> Ranking Mês a Mês — Por Consumidor (${lojaLbl})`;
+    document.getElementById('biMesSub').textContent = isProd
+      ? 'Consolidado mensal de vendas, cashback e unidades por produto oficial'
+      : 'Consolidado mensal de compras, cashback e unidades por consumidor final';
+
+    const map = {};
+    const totMes = {};
+    MESES_CODS.forEach(mc => totMes[mc] = { valor: 0, cashback: 0, qtde: 0 });
+    const ativos = new Set();
+
+    rows.forEach(r => {
+      const key = isProd ? r.produto_nome : r.consumidor_nome;
+      const sub = isProd ? `EAN ${r.produto_ean || ''}` : (r.consumidor_cidade || 'Consumidor');
+      const mc = (r.mes_ano && r.mes_ano.length >= 7) ? r.mes_ano.slice(5, 7) : '12';
+      if (!totMes[mc]) return;
+      if (!map[key]) {
+        map[key] = { nome: key, sub, meses: {}, tot: { valor: 0, cashback: 0, qtde: 0 } };
+        MESES_CODS.forEach(c => map[key].meses[c] = { valor: 0, cashback: 0, qtde: 0 });
+      }
+      const q = Number(r.quantidade || 1);
+      const v = Number(r.valor_venda || 0);
+      const cb = Number(r.total_bonificacao || 0);
+      map[key].meses[mc].qtde += q;
+      map[key].meses[mc].valor += v;
+      map[key].meses[mc].cashback += cb;
+      map[key].tot.qtde += q;
+      map[key].tot.valor += v;
+      map[key].tot.cashback += cb;
+      totMes[mc].qtde += q;
+      totMes[mc].valor += v;
+      totMes[mc].cashback += cb;
+      ativos.add(mc);
+    });
+
+    const met = _biMesMetrica;
+    const linhas = Object.values(map).sort((a, b) => b.tot[met] - a.tot[met]);
+    const corAtiva = met === 'valor' ? '#1d4ed8' : (met === 'cashback' ? '#059669' : '#7c3aed');
+
+    // THEAD
+    document.getElementById('biMesThead').innerHTML = `
+      <tr>
+        <th>${isProd ? 'PRODUTO' : 'CONSUMIDOR'}</th>
+        ${MESES_CODS.map(mc => {
+          const at = ativos.has(mc) ? '1' : '0';
+          const hid = (_biSomenteAtivos && at === '0') ? 'display:none;' : '';
+          return `<th class="col-bi-mes" data-ativo="${at}" style="text-align:right; ${hid}">${MESES_UP[mc]}</th>`;
+        }).join('')}
+        <th style="text-align:right; background:#eef2ff; color:#0a1931;">TOTAL</th>
+      </tr>
+    `;
+
+    // TBODY
+    if (!linhas.length) {
+      document.getElementById('biMesTbody').innerHTML = `<tr><td colspan="14" style="text-align:center; padding:24px; color:#64748b;">Sem dados para o filtro atual.</td></tr>`;
+      document.getElementById('biMesTfoot').innerHTML = '';
+      return;
+    }
+
+    document.getElementById('biMesTbody').innerHTML = linhas.map(ln => `
+      <tr>
+        <td>
+          <strong style="color:#0a1931;">${ln.nome}</strong>
+          <div style="font-size:10.5px; color:#64748b;">${ln.sub} &middot; ${ln.tot.qtde} un.</div>
+        </td>
+        ${MESES_CODS.map(mc => {
+          const at = ativos.has(mc) ? '1' : '0';
+          const hid = (_biSomenteAtivos && at === '0') ? 'display:none;' : '';
+          const val = ln.meses[mc][met];
+          return `<td class="mono col-bi-mes" data-ativo="${at}" style="text-align:right; font-weight:${val > 0 ? 700 : 400}; color:${val > 0 ? corAtiva : '#cbd5e1'}; ${hid}">${fmtBiVal(val, met)}</td>`;
+        }).join('')}
+        <td class="mono" style="text-align:right; font-weight:800; background:#eef2ff; color:${corAtiva};">${fmtBiVal(ln.tot[met], met)}</td>
+      </tr>
+    `).join('');
+
+    // TFOOT
+    const grandTot = MESES_CODS.reduce((acc, mc) => acc + totMes[mc][met], 0);
+    document.getElementById('biMesTfoot').innerHTML = `
+      <tr style="background:#0c2146; color:#ffffff; font-weight:800;">
+        <td>TOTAL MENSAL (${linhas.length})</td>
+        ${MESES_CODS.map(mc => {
+          const at = ativos.has(mc) ? '1' : '0';
+          const hid = (_biSomenteAtivos && at === '0') ? 'display:none;' : '';
+          const val = totMes[mc][met];
+          return `<td class="mono col-bi-mes" data-ativo="${at}" style="text-align:right; color:${val > 0 ? '#fcd34d' : '#64748b'}; ${hid}">${fmtBiVal(val, met)}</td>`;
+        }).join('')}
+        <td class="mono" style="text-align:right; font-size:13px; background:#07142b; color:#fcd34d;">${fmtBiVal(grandTot, met)}</td>
+      </tr>
+    `;
+  }
+
+  function exportarBiMesCsv() {
+    const rows = Array.from(document.querySelectorAll('#tabBiMesAMes tr'));
+    const csv = rows.map(tr =>
+      Array.from(tr.children)
+        .filter(td => td.style.display !== 'none')
+        .map(td => '"' + (td.innerText || '').replace(/\s+/g, ' ').trim().replace(/"/g, '""') + '"')
+        .join(';')
+    ).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `bi_mes_a_mes_${_biMesModo.toLowerCase()}_${_biMesMetrica}.csv`;
+    a.click();
+  }
+
+  renderAll();
+</script>
+{% endblock %}

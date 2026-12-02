@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+{% block title %}Pedidos Recebidos dos Distribuidores · Lumina Pro{% endblock %}
+{% block breadcrumb %}Pedidos Recebidos (Central da Fábrica){% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <div class="eyebrow">CAIXA DE ENTRADA COMERCIAL DA FÁBRICA · APROVAÇÃO &amp; FATURAMENTO</div>
+    <h1>Pedidos de Compra Recebidos dos Distribuidores</h1>
+    <p>Visualize todos os pedidos enviados pelo Portal do Distribuidor e pela IA de Reposição. Ao clicar em <strong>Aprovar &amp; Faturar</strong>, o Estoque Virtual e o Cashback B2B (5%–7%) são creditados automaticamente.</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <select class="form-control" style="width:auto; padding:8px 12px; font-size:12.5px;"
+      onchange="window.location.href='/master/pedidos-recebidos?status={{ status_atual }}&dist_id=' + this.value">
+      <option value="0">Todos os Distribuidores</option>
+      {% for d in distribuidores %}
+        <option value="{{ d.id }}" {% if dist_atual == d.id %}selected{% endif %}>{{ d.nome_fantasia }} ({{ d.codigo_loja }})</option>
+      {% endfor %}
+    </select>
+    <a href="{{ url_for('pedidos_b2b_view') }}" class="btn btn-gold"><i class="fa-solid fa-plus"></i> Lançar Pedido Manual</a>
+  </div>
+</div>
+
+{% if kpis_rec.aguardando_cnt > 0 %}
+<div class="flash-box warning">
+  <i class="fa-solid fa-bell"></i>
+  <span><strong>{{ kpis_rec.aguardando_cnt }} pedido(s) novo(s) aguardando aprovação da Fábrica</strong> totalizando <strong class="mono">R$ {{ kpis_rec.aguardando_val|moeda }}</strong>! Revise e aprove abaixo para faturar e liberar o estoque virtual.</span>
+</div>
+{% endif %}
+
+<!-- 4 KPIs DA CENTRAL DE PEDIDOS RECEBIDOS -->
+<div class="kpi-grid">
+  <div class="kpi-card" style="border-left:4px solid #f59e0b;">
+    <div class="kpi-top"><span>Aguardando Aprovação</span><span class="kpi-icon gold"><i class="fa-solid fa-hourglass-half"></i></span></div>
+    <div class="kpi-val mono" style="color:#b45309;">{{ kpis_rec.aguardando_cnt }} pedido(s)</div>
+    <div class="kpi-desc mono">R$ {{ kpis_rec.aguardando_val|moeda }} prontos para faturar</div>
+  </div>
+  <div class="kpi-card" style="border-left:4px solid #1d4ed8;">
+    <div class="kpi-top"><span>Aprovados / Faturados</span><span class="kpi-icon violet"><i class="fa-solid fa-file-invoice-dollar"></i></span></div>
+    <div class="kpi-val mono" style="color:#1d4ed8;">{{ kpis_rec.faturados_cnt }} pedido(s)</div>
+    <div class="kpi-desc mono">R$ {{ kpis_rec.faturados_val|moeda }} aguardando despacho</div>
+  </div>
+  <div class="kpi-card" style="border-left:4px solid #10b981;">
+    <div class="kpi-top"><span>Em Transporte / Entregues</span><span class="kpi-icon emerald"><i class="fa-solid fa-truck-fast"></i></span></div>
+    <div class="kpi-val mono" style="color:#059669;">{{ kpis_rec.transporte_cnt }} pedido(s)</div>
+    <div class="kpi-desc">Logística concluída ou em rota</div>
+  </div>
+  <div class="kpi-card" style="background:linear-gradient(135deg,#07142b,#123166); color:#fff;">
+    <div class="kpi-top" style="color:#dbeafe;"><span>Volume Total de Pedidos</span><span class="kpi-icon gold"><i class="fa-solid fa-sack-dollar"></i></span></div>
+    <div class="kpi-val mono" style="color:#fcd34d;">R$ {{ kpis_rec.total_val|moeda }}</div>
+    <div class="kpi-desc" style="color:#bfdbfe;">{{ kpis_rec.total_cnt }} pedidos recebidos na rede</div>
+  </div>
+</div>
+
+<!-- ABAS DE FILTRO POR STATUS -->
+<div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:16px;">
+  {% for st_cod, st_lbl in [('TODOS','Todos'), ('AGUARDANDO_APROVACAO','Aguardando Aprovação'), ('FATURADO','Faturados'), ('EM_TRANSPORTE','Em Transporte'), ('ENTREGUE','Entregues'), ('RECUSADO','Recusados')] %}
+    <a href="/master/pedidos-recebidos?status={{ st_cod }}&dist_id={{ dist_atual }}"
+      class="btn btn-sm {% if status_atual == st_cod %}btn-dark{% else %}btn-outline{% endif %}">
+      {{ st_lbl }}
+      {% if st_cod == 'AGUARDANDO_APROVACAO' and kpis_rec.aguardando_cnt > 0 %}
+        <span style="background:#f59e0b; color:#07142b; padding:1px 6px; border-radius:99px; font-size:10px; font-weight:800;">{{ kpis_rec.aguardando_cnt }}</span>
+      {% endif %}
+    </a>
+  {% endfor %}
+</div>
+
+<!-- TABELA DE PEDIDOS RECEBIDOS -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Fila de Pedidos dos Distribuidores</h2>
+      <p>Pedidos pendentes aparecem sempre no topo para aprovação imediata da diretoria ou comercial.</p>
+    </div>
+    <input type="text" id="buscaPedRec" class="form-control" style="width:230px; padding:7px 11px; font-size:12px;" placeholder="Buscar pedido, loja ou item..." onkeyup="filtrarPedRec()">
+  </div>
+  <div class="table-wrap">
+    <table class="data-table" id="tabPedRec">
+      <thead>
+        <tr>
+          <th>PEDIDO / DATA / ORIGEM</th>
+          <th>DISTRIBUIDOR &amp; NÍVEL</th>
+          <th>ITENS SOLICITADOS</th>
+          <th style="text-align:right;">QTDE</th>
+          <th style="text-align:right;">VALOR TOTAL</th>
+          <th style="text-align:right;">CASHBACK B2B</th>
+          <th>STATUS</th>
+          <th style="text-align:right;">AÇÃO DA FÁBRICA</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in pedidos %}
+        <tr {% if p.status_pedido == 'AGUARDANDO_APROVACAO' %}style="background:#fffbeb;"{% endif %}>
+          <td>
+            <strong class="mono" style="color:#0a1931;">{{ p.numero_pedido }}</strong>
+            <div style="font-size:11px; color:#64748b;">{{ p.data_pedido }}</div>
+            <div style="margin-top:3px;">
+              {% if p.origem_pedido == 'IA_REPOSICAO' %}
+                <span class="badge violet" style="font-size:10px;"><i class="fa-solid fa-brain"></i> Sugestão IA</span>
+              {% elif p.origem_pedido == 'PORTAL_DISTRIBUIDOR' %}
+                <span class="badge gold" style="font-size:10px;"><i class="fa-solid fa-store"></i> Portal Loja</span>
+              {% else %}
+                <span class="badge slate" style="font-size:10px;"><i class="fa-solid fa-industry"></i> Fábrica</span>
+              {% endif %}
+            </div>
+          </td>
+          <td>
+            <strong>{{ p.nome_fantasia }}</strong>
+            <div style="font-size:11px; color:#64748b;"><span class="mono" style="color:#d97706; font-weight:700;">{{ p.codigo_loja }}</span> · {{ p.responsavel }}</div>
+            <span class="badge" style="margin-top:3px; font-size:10px; background:{{ p.tier.bg }}; color:{{ p.tier.cor }}; border:1px solid {{ p.tier.cor }}55;">
+              <i class="fa-solid {{ p.tier.icone }}"></i> Nível {{ p.tier.nome }} ({{ "%.1f"|format(p.tier.pct_b2b) }}%)
+            </span>
+          </td>
+          <td style="max-width:250px;">
+            <strong style="font-size:12px; display:block;">{{ p.itens_resumo }}</strong>
+            <div style="margin-top:4px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+              <span class="badge" style="background:#eef2ff; color:#1e3a8a; border:1px solid #c7d2fe; font-size:10.5px;">
+                <i class="fa-solid fa-credit-card"></i> {{ p.forma_pagamento or 'Boleto' }} &middot; {{ p.prazo_pagamento or '30 dias' }} &middot; 0{{ p.parcelas or 1 }}x
+              </span>
+            </div>
+            {% if p.observacoes %}<div style="font-size:11px; color:#64748b; margin-top:2px;">{{ p.observacoes }}</div>{% endif %}
+            {% if p.parecer_aprovador %}<div style="font-size:11px; color:#1d4ed8; font-weight:600; margin-top:2px;"><i class="fa-solid fa-comment-dots"></i> Comercial: {{ p.parecer_aprovador }}</div>{% endif %}
+          </td>
+          <td class="mono" style="text-align:right; font-weight:800;">{{ p.quantidade_total }} un.</td>
+          <td class="mono" style="text-align:right; font-weight:800; color:#0a1931;">
+            R$ {{ p.valor_total|moeda }}
+            {% if p.desconto_pct and p.desconto_pct > 0 %}
+              <div style="font-size:10.5px; color:#059669; font-weight:700;">Desc. {{ "%.1f"|format(p.desconto_pct) }}%</div>
+            {% endif %}
+          </td>
+          <td class="mono" style="text-align:right;">
+            {% if p.atingiu_meta_cashback %}
+              <strong style="color:#059669;">+ R$ {{ p.cashback_gerado|moeda }}</strong>
+              <div style="font-size:10.5px; color:#64748b;">{{ "%.1f"|format(p.percentual_cashback) }}%</div>
+            {% else %}
+              <span style="color:#94a3b8;">R$ 0,00</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if p.status_pedido == 'AGUARDANDO_APROVACAO' %}
+              <span class="badge gold"><i class="fa-solid fa-hourglass-half"></i> Aguardando Aprovação</span>
+            {% elif p.status_pedido == 'FATURADO' %}
+              <span class="badge violet"><i class="fa-solid fa-file-invoice"></i> Faturado</span>
+            {% elif p.status_pedido == 'EM_TRANSPORTE' %}
+              <span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc;"><i class="fa-solid fa-truck"></i> Em Transporte</span>
+            {% elif p.status_pedido == 'ENTREGUE' %}
+              <span class="badge green"><i class="fa-solid fa-circle-check"></i> Entregue</span>
+            {% else %}
+              <span class="badge red"><i class="fa-solid fa-ban"></i> Recusado</span>
+            {% endif %}
+          </td>
+          <td style="text-align:right; white-space:nowrap;">
+            {% if p.status_pedido == 'AGUARDANDO_APROVACAO' %}
+              <button type="button" class="btn btn-emerald btn-sm"
+                onclick="abrirModalAprovador(this)"
+                data-id="{{ p.id }}"
+                data-num="{{ p.numero_pedido }}"
+                data-dist="{{ p.nome_fantasia }}"
+                data-nivel="{{ p.tier.nome }}"
+                data-pct-cb="{{ p.tier.pct_b2b }}"
+                data-qtd="{{ p.quantidade_total }}"
+                data-bruto="{{ p.valor_bruto_calc }}"
+                data-desc="{{ p.desconto_pct or 0 }}"
+                data-forma="{{ p.forma_pagamento or 'Boleto' }}"
+                data-prazo="{{ p.prazo_pagamento or '30 dias' }}"
+                data-parcelas="{{ p.parcelas or 1 }}"
+                data-obs="{{ p.observacoes or '' }}"
+                data-parecer="{{ p.parecer_aprovador or '' }}"
+                data-resumo="{{ p.itens_resumo }}"
+                data-itens='{{ p.itens_lista_json }}'>
+                <i class="fa-solid fa-percent"></i> Analisar &amp; Aprovar
+              </button>
+              <form method="POST" action="/api/pedidos-b2b/{{ p.id }}/status" style="display:inline;" onsubmit="return confirm('Recusar este pedido do distribuidor?');">
+                <input type="hidden" name="acao" value="RECUSAR">
+                <button type="submit" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fecaca;"><i class="fa-solid fa-xmark"></i></button>
+              </form>
+            {% elif p.status_pedido == 'FATURADO' %}
+              <form method="POST" action="/api/pedidos-b2b/{{ p.id }}/status" style="display:inline;">
+                <input type="hidden" name="acao" value="DESPACHAR">
+                <button type="submit" class="btn btn-dark btn-sm"><i class="fa-solid fa-truck-fast"></i> Despachar</button>
+              </form>
+            {% elif p.status_pedido == 'EM_TRANSPORTE' %}
+              <form method="POST" action="/api/pedidos-b2b/{{ p.id }}/status" style="display:inline;">
+                <input type="hidden" name="acao" value="ENTREGAR">
+                <button type="submit" class="btn btn-emerald btn-sm"><i class="fa-solid fa-box-check"></i> Confirmar Entrega</button>
+              </form>
+            {% else %}
+              <span style="font-size:11px; color:#94a3b8;">Finalizado</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center; padding:26px; color:#64748b;">Nenhum pedido encontrado para este filtro.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<!-- MODAL DO APROVADOR DA FÁBRICA (ANALISAR ITENS & DEFINIR % DESCONTO) -->
+<div class="modal-backdrop" id="modalAprovadorFabrica">
+  <div class="modal-card" style="max-width:780px; width:95%;">
+    <div class="modal-head">
+      <h3><i class="fa-solid fa-user-shield" style="color:#1d4ed8;"></i> Aprovação Comercial — <span id="apNum" class="mono"></span></h3>
+      <button class="modal-close" onclick="document.getElementById('modalAprovadorFabrica').classList.remove('is-open')">&times;</button>
+    </div>
+    <form id="formAprovador" method="POST">
+      <input type="hidden" name="acao" id="apAcaoInput" value="APROVAR">
+      <div class="modal-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#f8fbff; border:1px solid #dbe4f0; border-radius:12px; padding:12px 14px; margin-bottom:10px;">
+          <div>
+            <div style="font-size:11px; color:#64748b; font-weight:700;">DISTRIBUIDOR SOLICITANTE</div>
+            <strong id="apDist" style="font-size:15px;"></strong>
+          </div>
+          <span class="badge gold" id="apNivelBadge"></span>
+        </div>
+
+        <!-- CONDIÇÃO E FORMA DE PAGAMENTO SOLICITADAS PELO DISTRIBUIDOR -->
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; background:#eef2ff; border:1px solid #c7d2fe; border-radius:12px; padding:10px 14px; margin-bottom:14px;">
+          <div>
+            <div style="font-size:10.5px; color:#4338ca; font-weight:800; text-transform:uppercase;"><i class="fa-solid fa-wallet"></i> Forma de Pagamento</div>
+            <strong id="apFormaPag" style="font-size:14px; color:#0a1931;"></strong>
+          </div>
+          <div>
+            <div style="font-size:10.5px; color:#4338ca; font-weight:800; text-transform:uppercase;"><i class="fa-solid fa-calendar-days"></i> Condição / Prazo</div>
+            <strong id="apPrazoPag" style="font-size:14px; color:#0a1931;"></strong>
+          </div>
+          <div>
+            <div style="font-size:10.5px; color:#4338ca; font-weight:800; text-transform:uppercase;"><i class="fa-solid fa-layer-group"></i> Parcelas</div>
+            <strong id="apParcelasPag" class="mono" style="font-size:13.5px; color:#0a1931;"></strong>
+          </div>
+          <div id="apObsWrap" style="grid-column:1 / -1; font-size:11.5px; color:#334155; padding-top:6px; border-top:1px solid #c7d2fe; display:none;">
+            <strong>Obs. do Distribuidor:</strong> <span id="apObsDist"></span>
+          </div>
+        </div>
+
+        <!-- ITENS DO PEDIDO (SKU x QTDE x UNIT x SUBTOTAL) -->
+        <div style="margin-bottom:14px;">
+          <div style="font-size:11.5px; font-weight:800; color:#475569; margin-bottom:6px; text-transform:uppercase;">Itens Solicitados no Pedido</div>
+          <div class="table-wrap" style="max-height:220px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:10px;">
+            <table class="data-table" style="table-layout:fixed; width:100%;">
+              <colgroup>
+                <col style="width:118px;">
+                <col style="width:auto;">
+                <col style="width:84px;">
+                <col style="width:108px;">
+                <col style="width:124px;">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th style="white-space:nowrap;">SKU</th>
+                  <th>PRODUTO</th>
+                  <th style="text-align:right; white-space:nowrap;">QTDE</th>
+                  <th style="text-align:right; white-space:nowrap;">UNIT.</th>
+                  <th style="text-align:right; white-space:nowrap;">SUBTOTAL</th>
+                </tr>
+              </thead>
+              <tbody id="apTbodyItens"></tbody>
+              <tfoot id="apTfootItens"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <!-- CONTROLE DO % DE DESCONTO PELO APROVADOR -->
+        <div style="background:#eff6ff; border:1.5px solid #93c5fd; border-radius:14px; padding:14px; margin-bottom:14px;">
+          <div style="display:grid; grid-template-columns:1fr 1.2fr; gap:12px; align-items:end; margin-bottom:12px;">
+            <div>
+              <label class="form-label" style="color:#1e3a8a;"><i class="fa-solid fa-percent"></i> Conceder % de Desconto Comercial?</label>
+              <input type="number" step="0.5" min="0" max="50" name="desconto_pct" id="apDescPct" class="form-control mono" value="0" oninput="recalcModalAprovador()">
+            </div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              {% for dp in [0, 5, 7.5, 10, 12, 15] %}
+                <button type="button" class="btn btn-outline btn-sm mono" onclick="setDescAprov({{ dp }})">{{ dp }}%</button>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; padding-top:10px; border-top:1px solid #bfdbfe; font-size:12px;">
+            <div><span style="color:#475569; display:block;">Valor Original</span><strong class="mono" id="apValBruto">R$ 0,00</strong></div>
+            <div><span style="color:#dc2626; display:block;">Desconto (R$)</span><strong class="mono" style="color:#dc2626;" id="apValDesc">- R$ 0,00</strong></div>
+            <div><span style="color:#0a1931; display:block;">Valor Líquido</span><strong class="mono" style="color:#1d4ed8; font-size:14px;" id="apValLiq">R$ 0,00</strong></div>
+            <div><span style="color:#059669; display:block;">Cashback B2B</span><strong class="mono" style="color:#059669;" id="apValCb">+ R$ 0,00</strong></div>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label">Parecer / Comentário Comercial ao Distribuidor</label>
+          <input type="text" name="parecer_aprovador" id="apParecerInput" class="form-control" placeholder="Ex: Aprovado c/ 5% no PIX à vista · ou informe motivo de recusa / condição sugerida...">
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fca5a5;" onclick="submeterAprovador('RECUSAR')">
+            <i class="fa-solid fa-ban"></i> Recusar
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" style="color:#1d4ed8; border-color:#93c5fd;" onclick="submeterAprovador('COMENTAR')">
+            <i class="fa-solid fa-comment-dots"></i> Enviar Comentário
+          </button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="document.getElementById('modalAprovadorFabrica').classList.remove('is-open')">Fechar</button>
+          <button type="button" class="btn btn-emerald" onclick="submeterAprovador('APROVAR')"><i class="fa-solid fa-check-double"></i> Aprovar &amp; Faturar</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let _apBruto = 0, _apQtd = 0, _apPctCb = 5.0, _apParcelas = 1;
+
+  function fmtRS(v) {
+    return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function abrirModalAprovador(btn) {
+    document.getElementById('formAprovador').action = '/api/pedidos-b2b/' + btn.dataset.id + '/status';
+    document.getElementById('apNum').textContent = btn.dataset.num;
+    document.getElementById('apDist').textContent = btn.dataset.dist;
+    document.getElementById('apNivelBadge').textContent = `Nível ${btn.dataset.nivel} · ${parseFloat(btn.dataset.pctCb).toFixed(1)}% Cashback`;
+    document.getElementById('apFormaPag').textContent = btn.dataset.forma || 'Boleto';
+    document.getElementById('apPrazoPag').textContent = btn.dataset.prazo || '30 dias';
+    _apParcelas = Math.max(1, Math.min(6, parseInt(btn.dataset.parcelas || '1', 10) || 1));
+    const obsTxt = (btn.dataset.obs || '').trim();
+    const obsWrap = document.getElementById('apObsWrap');
+    if (obsTxt) {
+      document.getElementById('apObsDist').textContent = obsTxt;
+      obsWrap.style.display = 'block';
+    } else {
+      obsWrap.style.display = 'none';
+    }
+    document.getElementById('apParecerInput').value = btn.dataset.parecer || '';
+    document.getElementById('apAcaoInput').value = 'APROVAR';
+    _apBruto = parseFloat(btn.dataset.bruto || '0');
+    _apQtd = parseInt(btn.dataset.qtd || '0', 10);
+    _apPctCb = parseFloat(btn.dataset.pctCb || '5.0');
+    document.getElementById('apDescPct').value = parseFloat(btn.dataset.desc || '0');
+
+    let itens = [];
+    try { itens = JSON.parse(btn.dataset.itens || '[]'); } catch(e) {}
+    const tb = document.getElementById('apTbodyItens');
+    const tf = document.getElementById('apTfootItens');
+    if (itens.length > 0) {
+      let somaQ = 0, somaV = 0;
+      tb.innerHTML = itens.map(i => {
+        const q = Number(i.qtd || 0);
+        const p = Number(i.preco || 0);
+        somaQ += q;
+        somaV += q * p;
+        return `
+          <tr>
+            <td class="mono" style="white-space:nowrap;"><span class="badge slate mono" style="font-size:11px;">${i.sku}</span></td>
+            <td style="font-weight:600; color:#0a1931;">${i.nome}</td>
+            <td class="mono" style="text-align:right; white-space:nowrap; font-weight:700;">${q} un.</td>
+            <td class="mono" style="text-align:right; white-space:nowrap;">${fmtRS(p)}</td>
+            <td class="mono" style="text-align:right; white-space:nowrap; font-weight:800; color:#0a1931;">${fmtRS(q * p)}</td>
+          </tr>
+        `;
+      }).join('');
+      tf.innerHTML = `
+        <tr style="background:#f1f5f9; border-top:2px solid #cbd5e1; font-weight:800; color:#0a1931;">
+          <td colspan="2">TOTAL (${itens.length} ${itens.length === 1 ? 'item' : 'itens'})</td>
+          <td class="mono" style="text-align:right; white-space:nowrap;">${somaQ} un.</td>
+          <td></td>
+          <td class="mono" style="text-align:right; white-space:nowrap; color:#1d4ed8;">${fmtRS(somaV)}</td>
+        </tr>
+      `;
+    } else {
+      tb.innerHTML = `<tr><td colspan="5" style="padding:12px; color:#475569;">${btn.dataset.resumo} (${_apQtd} un.)</td></tr>`;
+      tf.innerHTML = '';
+    }
+    recalcModalAprovador();
+    document.getElementById('modalAprovadorFabrica').classList.add('is-open');
+  }
+
+  function setDescAprov(val) {
+    document.getElementById('apDescPct').value = val;
+    recalcModalAprovador();
+  }
+
+  function recalcModalAprovador() {
+    const pct = Math.max(0, Math.min(50, parseFloat(document.getElementById('apDescPct').value || '0') || 0));
+    const descV = _apBruto * (pct / 100.0);
+    const liq = Math.max(0, _apBruto - descV);
+    const cb = (_apQtd >= 50 && liq >= 1000) ? (liq * (_apPctCb / 100.0)) : 0;
+    document.getElementById('apValBruto').textContent = fmtRS(_apBruto);
+    document.getElementById('apValDesc').textContent = '- ' + fmtRS(descV);
+    document.getElementById('apValLiq').textContent = fmtRS(liq);
+    document.getElementById('apValCb').textContent = '+ ' + fmtRS(cb);
+    const elParc = document.getElementById('apParcelasPag');
+    if (elParc) elParc.textContent = `0${_apParcelas}x de ${fmtRS(liq / _apParcelas)}`;
+  }
+
+  function submeterAprovador(acao) {
+    const parecer = (document.getElementById('apParecerInput').value || '').trim();
+    if (acao === 'COMENTAR' && !parecer) {
+      alert('Digite o comentário comercial para enviar ao distribuidor!');
+      document.getElementById('apParecerInput').focus();
+      return;
+    }
+    if (acao === 'RECUSAR' && !confirm('Confirmar recusa deste pedido? O motivo/parecer será exibido ao distribuidor.')) {
+      return;
+    }
+    document.getElementById('apAcaoInput').value = acao;
+    document.getElementById('formAprovador').submit();
+  }
+
+  function filtrarPedRec() {
+    const q = document.getElementById('buscaPedRec').value.toLowerCase();
+    document.querySelectorAll('#tabPedRec tbody tr').forEach(tr => {
+      tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  }
+</script>
+{% endblock %}

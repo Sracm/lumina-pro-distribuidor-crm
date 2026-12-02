@@ -1,0 +1,1104 @@
+{% extends "base.html" %}
+{% block title %}Portal do Distribuidor · {{ loja.nome_fantasia }}{% endblock %}
+{% block breadcrumb %}Portal Distribuidor ({{ loja.codigo_loja }}){% endblock %}
+
+{% block extra_head %}
+<style>
+  #modalPedidosMesAMes .modal-card,
+  #modalVendasMesAMes .modal-card,
+  #modalExtratoMesAMes .modal-card {
+    max-width: 1280px !important;
+    width: 97% !important;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+  }
+  #modalPedidosMesAMes .modal-body,
+  #modalVendasMesAMes .modal-body,
+  #modalExtratoMesAMes .modal-body {
+    overflow: hidden;
+    flex: 1 1 auto;
+  }
+  #modalPedidosMesAMes .table-wrap,
+  #modalVendasMesAMes .table-wrap,
+  #modalExtratoMesAMes .table-wrap {
+    max-height: 62vh !important;
+    overflow: auto;
+  }
+  #modalPedidosMesAMes .modal-head,
+  #modalVendasMesAMes .modal-head,
+  #modalExtratoMesAMes .modal-head {
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 20px;
+  }
+  #modalPedidosMesAMes .modal-close,
+  #modalVendasMesAMes .modal-close,
+  #modalExtratoMesAMes .modal-close {
+    background: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 18px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #modalPedidosMesAMes .modal-close:hover,
+  #modalVendasMesAMes .modal-close:hover,
+  #modalExtratoMesAMes .modal-close:hover {
+    background: rgba(239, 68, 68, 0.85) !important;
+    border-color: #ef4444 !important;
+  }
+  #tabPedidosMesAMes,
+  #tabVendasMesAMes,
+  #tabExtratoMesAMes {
+    width: 100%;
+    table-layout: auto;
+  }
+  #tabPedidosMesAMes th, #tabPedidosMesAMes td,
+  #tabVendasMesAMes th, #tabVendasMesAMes td,
+  #tabExtratoMesAMes th, #tabExtratoMesAMes td {
+    padding: 10px 8px !important;
+    font-size: 11.5px;
+    white-space: nowrap !important;
+    vertical-align: middle;
+  }
+  #tabPedidosMesAMes th:first-child, #tabPedidosMesAMes td:first-child,
+  #tabVendasMesAMes th:first-child, #tabVendasMesAMes td:first-child,
+  #tabExtratoMesAMes th:first-child, #tabExtratoMesAMes td:first-child {
+    min-width: 185px !important;
+    max-width: 230px;
+    white-space: normal !important;
+    padding-left: 16px !important;
+    box-shadow: 4px 0 8px rgba(7, 20, 43, 0.04);
+  }
+  #tabPedidosMesAMes [data-ativo="0"],
+  #tabVendasMesAMes [data-ativo="0"],
+  #tabExtratoMesAMes [data-ativo="0"] {
+    min-width: 44px !important;
+    padding: 10px 5px !important;
+    text-align: center !important;
+  }
+  #tabPedidosMesAMes [data-ativo="1"],
+  #tabVendasMesAMes [data-ativo="1"],
+  #tabExtratoMesAMes [data-ativo="1"] {
+    min-width: 92px !important;
+    padding: 10px 10px !important;
+  }
+  #tabPedidosMesAMes th:last-child, #tabPedidosMesAMes td:last-child,
+  #tabVendasMesAMes th:last-child, #tabVendasMesAMes td:last-child,
+  #tabExtratoMesAMes th:last-child, #tabExtratoMesAMes td:last-child {
+    min-width: 116px !important;
+    padding-right: 16px !important;
+    box-shadow: -4px 0 10px rgba(7, 20, 43, 0.06);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <div class="eyebrow">PORTAL DO DISTRIBUIDOR / LOJA / BARBEARIA PARCEIRA</div>
+    <h1>{{ loja.nome_fantasia }} <span class="badge gold mono" style="font-size:13px; vertical-align:middle;">{{
+        loja.codigo_loja }}</span></h1>
+    <p>{{ loja.segmento }} &middot; {{ loja.cidade_uf }} &middot; Responsável: {{ loja.responsavel }} &middot; Chave
+      PIX: <strong class="mono">{{ loja.chave_pix }}</strong></p>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <select class="form-control" style="width:auto; padding:8px 12px; font-size:12.5px;"
+      onchange="window.location.href='/loja?dist_id=' + this.value">
+      {% for l in todas_lojas %}
+      <option value="{{ l.id }}" {% if l.id==loja.id %}selected{% endif %}>{{ l.nome_fantasia }} ({{ l.codigo_loja }})
+      </option>
+      {% endfor %}
+    </select>
+    <a href="{{ url_for('loja_registrar_venda_view', dist_id=loja.id) }}" class="btn btn-emerald">
+      <i class="fa-solid fa-cash-register"></i> Registrar Venda (PDV)
+    </a>
+    <a href="{{ url_for('loja_fazer_pedido_view', dist_id=loja.id) }}" class="btn btn-gold">
+      <i class="fa-solid fa-cart-shopping"></i> Fazer Pedido por SKU
+    </a>
+    <a href="{{ url_for('loja_meus_pedidos_view', dist_id=loja.id) }}" class="btn btn-dark">
+      <i class="fa-solid fa-list-check"></i> Meus Pedidos
+    </a>
+    <a href="{{ url_for('ruptura_ia_view', loja=loja.codigo_loja) }}" class="btn"
+      style="background:#dc2626; color:#fff;">
+      <i class="fa-solid fa-brain"></i> IA Ruptura ({{ resumo_ia.criticos }})
+    </a>
+    <a href="{{ url_for('analytics_bi_view', loja=loja.codigo_loja) }}" class="btn btn-dark">
+      <i class="fa-solid fa-trophy"></i> Rankings BI
+    </a>
+  </div>
+</div>
+
+{% if loja.estoque_virtual_sellout <= 0 %} <div class="flash-box danger">
+  <i class="fa-solid fa-ban"></i>
+  <span><strong>ESTOQUE VIRTUAL ZERADO (0 un.):</strong> O motor anti-fraude bloqueou temporariamente novos bônus
+    sell-out para esta loja. Faça uma recompra B2B acima para desbloquear instantaneamente!</span>
+  </div>
+  {% endif %}
+
+  <!-- CARD GAMIFICADO: NÍVEL PROGRESSIVO DO DISTRIBUIDOR (BRONZE -> DIAMANTE) -->
+  <div class="panel"
+    style="border:1.5px solid {{ tier_loja.cor }}44; background:linear-gradient(135deg, #ffffff 0%, {{ tier_loja.bg }}66 100%);">
+    <div class="panel-body">
+      <div
+        style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div
+            style="width:52px; height:52px; border-radius:16px; background:{{ tier_loja.bg }}; color:{{ tier_loja.cor }}; border:2px solid {{ tier_loja.cor }}55; display:flex; align-items:center; justify-content:center; font-size:22px;">
+            <i class="fa-solid {{ tier_loja.icone }}"></i>
+          </div>
+          <div>
+            <div
+              style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; color:#64748b;">
+              PROGRAMA DE PRÊMIOS · SEU NÍVEL ATUAL</div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:2px;">
+              <strong style="font-size:22px; color:{{ tier_loja.cor }};">Nível {{ tier_loja.nome }}</strong>
+              <span class="badge gold mono">{{ "%.2f"|format(tier_loja.mult_sellout) }}x Bônus Sell-Out</span>
+              <span class="badge green mono">{{ "%.1f"|format(tier_loja.pct_b2b) }}% Cashback B2B</span>
+            </div>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11.5px; color:#64748b; font-weight:700;">Vendas B2C Validadas (EAN-13)</div>
+          <div class="mono" style="font-size:24px; font-weight:800; color:#0f172a;">{{ tier_loja.unidades_b2c }} un.
+          </div>
+        </div>
+      </div>
+
+      {% if tier_loja.proximo_nome %}
+      <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; color:#334155;">
+        <span><i class="fa-solid fa-rocket" style="color:{{ tier_loja.cor }};"></i> Faltam <strong>{{
+            tier_loja.faltam_unidades }} venda(s) B2C</strong> para alcançar <strong>Nível {{ tier_loja.proximo_nome
+            }}</strong> ({{ tier_loja.proximo_beneficio }})</span>
+        <span class="mono">{{ tier_loja.progresso_pct }}%</span>
+      </div>
+      {% else %}
+      <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:800; color:#0284c7;">
+        <span><i class="fa-solid fa-gem"></i> Parabéns! Sua loja atingiu o NÍVEL MÁXIMO DIAMANTE (+60% no Sell-Out +
+          7,0% no B2B + Kit Vitrine)!</span>
+        <span class="mono">100%</span>
+      </div>
+      {% endif %}
+      <div class="meta-bar-track" style="height:12px; margin-top:8px;">
+        <div class="meta-bar-fill"
+          style="width:{{ tier_loja.progresso_pct }}%; background:linear-gradient(90deg, {{ tier_loja.cor }}, #10b981);">
+        </div>
+      </div>
+
+      <!-- ESCADA VISUAL DOS 4 NÍVEIS -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; margin-top:14px;">
+        {% for nv in niveis_tabela %}
+        <div
+          style="padding:10px 12px; border-radius:12px; background:{% if nv.nome == tier_loja.nome %}{{ nv.bg }}{% else %}#fff{% endif %}; border:1.5px solid {% if nv.nome == tier_loja.nome %}{{ nv.cor }}{% else %}#e2e8f0{% endif %};">
+          <div
+            style="display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:800; color:{{ nv.cor }};">
+            <span><i class="fa-solid {{ nv.icone }}"></i> {{ nv.nome }}</span>
+            <span class="mono" style="font-size:10.5px;">{{ nv.min_un }}+ un.</span>
+          </div>
+          <div style="font-size:11px; color:#475569; margin-top:4px; font-weight:600;">
+            Sell-Out <strong>{{ "%.2f"|format(nv.mult_sellout) }}x</strong> &middot; B2B <strong>{{
+              "%.1f"|format(nv.pct_b2b) }}%</strong>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- DOIS COFRES NA VISÃO DO DISTRIBUIDOR -->
+  <div class="vaults-grid">
+    <div class="vault-card cofre1">
+      <span class="vault-tag"><i class="fa-solid fa-wallet"></i> MEU SALDO A RECEBER DA FÁBRICA</span>
+      <div class="vault-amount mono">R$ {{ loja.saldo_total_master|moeda }}</div>
+      <div class="vault-sub">
+        <span>Atacado B2B (5%): <strong>R$ {{ loja.saldo_b2b_master|moeda }}</strong></span>
+        <span>Bônus Giro Sell-Out: <strong>R$ {{ loja.saldo_sellout_master|moeda }}</strong></span>
+      </div>
+      <div
+        style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.12); font-size:12px; color:#fcd34d; display:flex; justify-content:space-between;">
+        <span>Estoque Virtual Anti-Fraude: <strong class="mono">{{ loja.estoque_virtual_sellout }} un.</strong></span>
+        <span>Já recebido via PIX/Din: <strong>R$ {{ loja.total_pago_master|moeda }}</strong></span>
+      </div>
+    </div>
+
+    <div class="vault-card cofre2">
+      <span class="vault-tag"><i class="fa-solid fa-users"></i> FIDELIDADE DOS MEUS CLIENTES NO BALCÃO</span>
+      <div class="vault-amount mono">R$ {{ total_cofre2_loja|moeda }}</div>
+      <div class="vault-sub">
+        <span><strong>{{ carteiras_loja|length }} cliente(s)</strong> com desconto travado exclusivamente na sua
+          loja</span>
+      </div>
+      <div
+        style="margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.15); font-size:12px; color:#d1fae5; display:flex; justify-content:space-between; align-items:center;">
+        <span>Código p/ consumidor bipar: <strong class="mono"
+            style="background:rgba(0,0,0,0.25); padding:3px 8px; border-radius:6px;">{{ loja.codigo_loja
+            }}</strong></span>
+        <span>Retorno garantido no balcão</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAINEL IA PREDITIVA: ESTOQUE POR SKU & PREVISÃO DE RUPTURA -->
+  <div class="panel" style="border:1.5px solid {% if resumo_ia.criticos > 0 %}#fca5a5{% else %}#a7f3d0{% endif %};">
+    <div class="panel-head" style="background:{% if resumo_ia.criticos > 0 %}#fef2f2{% else %}#ecfdf5{% endif %};">
+      <div>
+        <h2 style="color:{% if resumo_ia.criticos > 0 %}#991b1b{% else %}#065f46{% endif %};">
+          <i class="fa-solid fa-brain"></i> IA Preditiva de Estoque &amp; Previsão de Ruptura (Por SKU)
+        </h2>
+        <p>
+          Baixa automática a cada venda do consumidor final (EAN-13) + previsão de quantos dias dura seu estoque pelo
+          ritmo diário (EWMA).
+          <strong>{{ resumo_ia.criticos }} crítico(s)</strong> &middot; <strong>{{ resumo_ia.atencao }} em
+            atenção</strong> &middot; <strong>{{ resumo_ia.saudaveis }} saudável(is)</strong>.
+        </p>
+      </div>
+      <button type="button" class="btn btn-gold btn-sm"
+        onclick="document.getElementById('modalReporIA').classList.add('is-open')">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Gerar Pedido Sugerido pela IA ({{ resumo_ia.sug_qtd_total }}
+        un.)
+      </button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>SKU / PRODUTO</th>
+            <th style="text-align:right;">COMPRADO (B2B)</th>
+            <th style="text-align:right;">VENDIDO (B2C)</th>
+            <th style="text-align:right;">ESTOQUE ATUAL</th>
+            <th style="text-align:right;">GIRO / DIA (IA)</th>
+            <th style="text-align:right;">DURAÇÃO ESTOQUE</th>
+            <th>PREVISÃO RUPTURA</th>
+            <th>RISCO</th>
+            <th style="text-align:right;">SUGESTÃO IA (30D)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sk in estoque_sku_ia %}
+          <tr {% if sk.risco in ('RUPTURA', 'CRITICO' ) %}style="background:#fff5f5;" {% elif sk.risco=='ATENCAO'
+            %}style="background:#fffbeb;" {% endif %}>
+            <td>
+              <span class="badge slate mono">{{ sk.sku }}</span>
+              <strong style="display:block; margin-top:3px;">{{ sk.nome }}</strong>
+            </td>
+            <td class="mono" style="text-align:right;">{{ sk.comprado_b2b }} un.</td>
+            <td class="mono" style="text-align:right; color:#7c3aed; font-weight:700;">-{{ sk.vendido_b2c }} un.</td>
+            <td class="mono"
+              style="text-align:right; font-weight:800; font-size:14px; color:{% if sk.risco in ('RUPTURA','CRITICO') %}#dc2626{% elif sk.risco == 'ATENCAO' %}#b45309{% else %}#059669{% endif %};">
+              {{ sk.estoque_atual }} un.
+            </td>
+            <td class="mono" style="text-align:right;">
+              <strong>{{ "%.2f"|format(sk.vel_dia) }}/dia</strong>
+              <div
+                style="font-size:10.5px; color:{% if sk.tendencia == 'Acelerando' %}#dc2626{% else %}#64748b{% endif %};">
+                {{ sk.tendencia }}</div>
+            </td>
+            <td class="mono" style="text-align:right; font-weight:800;">
+              {% if sk.estoque_atual <= 0 %}0 dias{% else %}{{ "%.1f" |format(sk.dias_cobertura) }} dias{% endif %}
+                </td>
+            <td class="mono"
+              style="font-weight:700; color:{% if sk.risco in ('RUPTURA','CRITICO') %}#b91c1c{% elif sk.risco == 'ATENCAO' %}#b45309{% else %}#475569{% endif %};">
+              {{ sk.data_ruptura }}
+            </td>
+            <td>
+              {% if sk.risco == 'RUPTURA' %}
+              <span class="badge red"><i class="fa-solid fa-ban"></i> RUPTURA</span>
+              {% elif sk.risco == 'CRITICO' %}
+              <span class="badge red"><i class="fa-solid fa-fire"></i> CRÍTICO (&le;7d)</span>
+              {% elif sk.risco == 'ATENCAO' %}
+              <span class="badge gold"><i class="fa-solid fa-triangle-exclamation"></i> ATENÇÃO (&le;15d)</span>
+              {% else %}
+              <span class="badge green"><i class="fa-solid fa-check"></i> SAUDÁVEL</span>
+              {% endif %}
+            </td>
+            <td class="mono" style="text-align:right; font-weight:800; color:#0284c7;">
+              {% if sk.sugestao_ia > 0 %}+{{ sk.sugestao_ia }} un.{% else %}<span style="color:#94a3b8;">OK</span>{%
+              endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% if estoque_sku_ia %}
+        <tfoot>
+          <tr style="background:#f1f5f9; border-top:2px solid #0c2146; font-weight:800; color:#0a1931;">
+            <td>TOTAL ({{ estoque_sku_ia|length }} SKUs)</td>
+            <td class="mono" style="text-align:right;">{{ estoque_sku_ia|sum(attribute='comprado_b2b') }} un.</td>
+            <td class="mono" style="text-align:right; color:#7c3aed;">-{{ estoque_sku_ia|sum(attribute='vendido_b2c') }} un.</td>
+            <td class="mono" style="text-align:right; font-size:14px;">{{ estoque_sku_ia|sum(attribute='estoque_atual') }} un.</td>
+            <td class="mono" style="text-align:right;">{{ "%.2f"|format(estoque_sku_ia|sum(attribute='vel_dia')) }}/dia</td>
+            <td colspan="3"></td>
+            <td class="mono" style="text-align:right; color:#0284c7;">+{{ estoque_sku_ia|sum(attribute='sugestao_ia') }} un.</td>
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+  </div>
+
+  <!-- MODAL: PEDIDO AUTOMÁTICO SUGERIDO PELA IA -->
+  <div class="modal-backdrop" id="modalReporIA">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3><i class="fa-solid fa-wand-magic-sparkles" style="color:#d97706;"></i> Pedido de Reposição Sugerido pela IA
+        </h3>
+        <button class="modal-close"
+          onclick="document.getElementById('modalReporIA').classList.remove('is-open')">&times;</button>
+      </div>
+      <form method="POST" action="/api/pedidos-b2b">
+        <input type="hidden" name="distribuidor_id" value="{{ loja.id }}">
+        <input type="hidden" name="origem_pedido" value="IA_REPOSICAO">
+        <input type="hidden" name="ia_payload_json" value='{{ resumo_ia.sug_payload_json }}'>
+        <div class="modal-body">
+          <div
+            style="background:#ecfdf5; border:1px solid #6ee7b7; border-radius:12px; padding:12px 14px; font-size:12.5px; color:#065f46; margin-bottom:14px;">
+            <i class="fa-solid fa-brain"></i> A IA calculou exatamente os SKUs em risco de ruptura nos próximos 15 dias
+            e ajustou para <strong>{{ resumo_ia.sug_qtd_total }} unidades</strong>, garantindo <strong>{{
+              "%.1f"|format(tier_loja.pct_b2b) }}% de Cashback B2B (Nível {{ tier_loja.nome }})</strong>!
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px;">
+            <div><label class="form-label">Qtde Sugerida (un.)</label><input type="number" name="quantidade_total"
+                class="form-control mono" value="{{ resumo_ia.sug_qtd_total }}" required></div>
+            <div><label class="form-label">Valor Estimado (R$)</label><input type="number" step="0.01"
+                name="valor_total" class="form-control mono" value="{{ '%.2f'|format(resumo_ia.sug_val_total) }}"
+                required></div>
+            <div><label class="form-label">% Desc. Comercial</label><input type="number" step="0.5" name="desconto_pct"
+                class="form-control mono" value="5.0"></div>
+          </div>
+          <div>
+            <label class="form-label">Mix Calculado pela IA</label>
+            <input type="text" name="itens_resumo" class="form-control" value="{{ resumo_ia.sug_itens_resumo }}">
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline"
+            onclick="document.getElementById('modalReporIA').classList.remove('is-open')">Cancelar</button>
+          <button type="submit" class="btn btn-emerald"><i class="fa-solid fa-check-double"></i> Aprovar Reposição IA
+            &amp; Reabastecer SKUs</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BALCÃO DE RESGATE (COFRE 2 — DESCONTO PARA O CONSUMIDOR FINAL) -->
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2><i class="fa-solid fa-cash-register" style="color:#059669;"></i> Balcão de Resgate — Cashback dos
+          Consumidores nesta Loja</h2>
+        <p>Quando o cliente voltar para cortar o cabelo ou comprar cosméticos, aplique o desconto do saldo dele aqui com
+          1 clique.</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>CONSUMIDOR</th>
+            <th>WHATSAPP</th>
+            <th>SALDO DISPONÍVEL AQUI</th>
+            <th>TOTAL ACUMULADO</th>
+            <th>JÁ RESGATADO</th>
+            <th style="text-align:right;">RESGATE NO BALCÃO</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in carteiras_loja %}
+          <tr>
+            <td><strong>{{ c.consumidor_nome }}</strong>
+              <div class="mono" style="font-size:11px; color:#64748b;">CPF {{ c.cpf }}</div>
+            </td>
+            <td class="mono" style="font-size:12px;">{{ c.whatsapp }}</td>
+            <td class="mono" style="font-weight:800; font-size:14px; color:#059669;">R$ {{ c.saldo_disponivel|moeda }}
+            </td>
+            <td class="mono">R$ {{ c.total_acumulado|moeda }}</td>
+            <td class="mono" style="color:#64748b;">R$ {{ c.total_resgatado|moeda }}</td>
+            <td style="text-align:right;">
+              {% if c.saldo_disponivel > 0 %}
+              <form method="POST" action="/api/resgatar-balcao"
+                style="display:inline-flex; gap:6px; align-items:center;">
+                <input type="hidden" name="carteira_id" value="{{ c.id }}">
+                <input type="number" step="0.01" name="valor_resgate" value="{{ '%.2f'|format(c.saldo_disponivel) }}"
+                  max="{{ '%.2f'|format(c.saldo_disponivel) }}" min="0.50" class="form-control mono"
+                  style="width:92px; padding:5px 8px; font-size:12px;">
+                <button type="submit" class="btn btn-emerald btn-sm"><i class="fa-solid fa-tag"></i> Aplicar
+                  Desconto</button>
+              </form>
+              {% else %}
+              <span class="badge slate">Sem saldo</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Nenhum consumidor acumulou cashback
+              nesta loja ainda. Teste no App do Consumidor!</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% if carteiras_loja %}
+        <tfoot>
+          <tr style="background:#f1f5f9; border-top:2px solid #cbd5e1; font-weight:800; color:#0a1931;">
+            <td colspan="2">TOTAL ({{ carteiras_loja|length }} consumidores)</td>
+            <td class="mono" style="color:#059669; font-size:14px;">R$ {{ carteiras_loja|sum(attribute='saldo_disponivel')|moeda }}</td>
+            <td class="mono">R$ {{ carteiras_loja|sum(attribute='total_acumulado')|moeda }}</td>
+            <td class="mono" style="color:#475569;">R$ {{ carteiras_loja|sum(attribute='total_resgatado')|moeda }}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+  </div>
+
+  <!-- MEUS PEDIDOS ENVIADOS À FÁBRICA (ACOMPANHAMENTO EM TEMPO REAL) -->
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2><i class="fa-solid fa-boxes-packing" style="color:#1d4ed8;"></i> Meus Pedidos Enviados para a Fábrica</h2>
+        <p>Acompanhe a aprovação, faturamento e entrega dos seus pedidos de compra B2B.</p>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm"
+        title="Abrir Visão Consolidada Mês a Mês dos Pedidos Enviados (JAN–DEZ)"
+        onclick="document.getElementById('modalPedidosMesAMes').classList.add('is-open')"
+        style="border-color:#1d4ed8; color:#1d4ed8; white-space:nowrap;">
+        <i class="fa-solid fa-calendar-days"></i> Mês a Mês
+      </button>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>PEDIDO / DATA</th>
+            <th>ITENS SOLICITADOS</th>
+            <th style="text-align:right;">QTDE</th>
+            <th style="text-align:right;">VALOR</th>
+            <th style="text-align:right;">CASHBACK</th>
+            <th>STATUS NA FÁBRICA</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in pedidos_loja %}
+          <tr>
+            <td><strong class="mono">{{ p.numero_pedido }}</strong>
+              <div style="font-size:11px; color:#64748b;">{{ p.data_pedido }}</div>
+            </td>
+            <td style="max-width:260px; font-size:12px;">{{ p.itens_resumo }}</td>
+            <td class="mono" style="text-align:right; font-weight:700;">{{ p.quantidade_total }} un.</td>
+            <td class="mono" style="text-align:right; font-weight:700;">R$ {{ p.valor_total|moeda }}</td>
+            <td class="mono" style="text-align:right; color:#059669; font-weight:700;">+ R$ {{ p.cashback_gerado|moeda
+              }}</td>
+            <td>
+              {% if p.status_pedido == 'AGUARDANDO_APROVACAO' %}
+              <span class="badge gold"><i class="fa-solid fa-hourglass-half"></i> Aguardando Fábrica</span>
+              {% elif p.status_pedido == 'FATURADO' %}
+              <span class="badge violet"><i class="fa-solid fa-file-invoice"></i> Aprovado / Faturado</span>
+              {% elif p.status_pedido == 'EM_TRANSPORTE' %}
+              <span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc;"><i
+                  class="fa-solid fa-truck"></i> Em Transporte</span>
+              {% elif p.status_pedido == 'ENTREGUE' %}
+              <span class="badge green"><i class="fa-solid fa-check"></i> Entregue</span>
+              {% else %}
+              <span class="badge red">Recusado</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" style="text-align:center; padding:18px; color:#64748b;">Nenhum pedido enviado ainda.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% if pedidos_loja %}
+        <tfoot>
+          <tr style="background:#f1f5f9; border-top:2px solid #0c2146; font-weight:800; color:#0a1931;">
+            <td colspan="2">TOTAL ({{ pedidos_loja|length }} pedidos)</td>
+            <td class="mono" style="text-align:right;">{{ pedidos_loja|sum(attribute='quantidade_total') }} un.</td>
+            <td class="mono" style="text-align:right;">R$ {{ pedidos_loja|sum(attribute='valor_total')|moeda }}</td>
+            <td class="mono" style="text-align:right; color:#059669;">+ R$ {{ pedidos_loja|sum(attribute='cashback_gerado')|moeda }}</td>
+            <td></td>
+          </tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+  </div>
+
+  <!-- VENDAS B2C DA LOJA + EXTRATO LEDGER -->
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:16px;">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Vendas B2C Validadas na Loja</h2>
+          <p>Giro comprovado via EAN-13 gerando bônus a receber da Fábrica.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm"
+          title="Abrir Visão Consolidada Mês a Mês das Vendas B2C (JAN–DEZ)"
+          onclick="document.getElementById('modalVendasMesAMes').classList.add('is-open')"
+          style="border-color:#d97706; color:#b45309; white-space:nowrap;">
+          <i class="fa-solid fa-calendar-days"></i> Mês a Mês
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>DATA / PRODUTO</th>
+              <th>CONSUMIDOR</th>
+              <th>MEU BÔNUS</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in vendas_loja %}
+            <tr>
+              <td><strong>{{ v.produto_nome }}</strong>
+                <div class="mono" style="font-size:10.5px; color:#64748b;">{{ v.protocolo }} · {{ v.data_hora }}</div>
+              </td>
+              <td>{{ v.consumidor_nome }}</td>
+              <td class="mono" style="color:#b45309; font-weight:800;">+ R$ {{ v.bonus_master_loja|moeda }}</td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="3" style="text-align:center; color:#64748b; padding:18px;">Sem vendas B2C registradas.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          {% if vendas_loja %}
+          <tfoot>
+            <tr style="background:#f1f5f9; border-top:2px solid #0c2146; font-weight:800; color:#0a1931;">
+              <td colspan="2">TOTAL ({{ vendas_loja|length }} vendas)</td>
+              <td class="mono" style="color:#b45309; font-size:14px;">+ R$ {{ vendas_loja|sum(attribute='bonus_master_loja')|moeda }}</td>
+            </tr>
+          </tfoot>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Extrato Recente (PIX, B2B e Resgates)</h2>
+          <p>Movimentações imutáveis vinculadas à loja.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm"
+          title="Abrir Visão Consolidada Mês a Mês (JAN–DEZ)"
+          onclick="document.getElementById('modalExtratoMesAMes').classList.add('is-open')"
+          style="border-color:#1d4ed8; color:#1d4ed8; white-space:nowrap;">
+          <i class="fa-solid fa-calendar-days"></i> Mês a Mês
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>EVENTO / REF</th>
+              <th>VALOR</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for l in ledger_loja %}
+            <tr>
+              <td>
+                <strong style="font-size:12px;">{{ l.tipo_evento }}</strong>
+                <div style="font-size:11px; color:#64748b;">{{ l.comprovante_ref }} · {{ l.descricao[:52] }}</div>
+              </td>
+              <td class="mono" style="font-weight:800; color:{% if l.valor >= 0 %}#059669{% else %}#dc2626{% endif %};">
+                {% if l.valor >= 0 %}+{% endif %}R$ {{ l.valor|moeda }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          {% if ledger_loja %}
+          {% set tot_ledger = ledger_loja|sum(attribute='valor') %}
+          <tfoot>
+            <tr style="background:#f1f5f9; border-top:2px solid #0c2146; font-weight:800; color:#0a1931;">
+              <td>TOTAL ({{ ledger_loja|length }} movimentações)</td>
+              <td class="mono" style="font-size:14px; color:{% if tot_ledger >= 0 %}#059669{% else %}#dc2626{% endif %};">
+                {% if tot_ledger >= 0 %}+{% endif %}R$ {{ tot_ledger|moeda }}
+              </td>
+            </tr>
+          </tfoot>
+          {% endif %}
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MEUS PEDIDOS ENVIADOS MÊS A MÊS (JAN A DEZ + VALOR TOTAL) -->
+  <div class="modal-backdrop" id="modalPedidosMesAMes">
+    <div class="modal-card" style="max-width:1160px; width:96%;">
+      <div class="modal-head" style="background:linear-gradient(135deg,#07142b,#0f2b5b); color:#ffffff;">
+        <div>
+          <h3 style="color:#ffffff; margin:0;"><i class="fa-solid fa-calendar-days" style="color:#fbbf24;"></i> Meus Pedidos para a Fábrica Mês a Mês ({{ pedidos_mes_a_mes.ano }}) — {{ loja.nome_fantasia }}</h3>
+          <div style="font-size:11.5px; color:#bfdbfe; margin-top:2px;">Consolidado mensal de compras B2B por status (Valor, Cashback B2B e Quantidade)</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div style="display:inline-flex; background:rgba(255,255,255,0.1); border-radius:8px; padding:2px; border:1px solid rgba(255,255,255,0.2);">
+            <button type="button" class="btn btn-sm met-p-btn" data-met="valor" onclick="trocarMetricaPedidosMes('valor')"
+              style="background:#f59e0b; color:#07142b; border:none; font-size:11px; padding:4px 9px;">Valor (R$)</button>
+            <button type="button" class="btn btn-sm met-p-btn" data-met="cashback" onclick="trocarMetricaPedidosMes('cashback')"
+              style="background:transparent; color:#e2e8f0; border:none; font-size:11px; padding:4px 9px;">Cashback (R$)</button>
+            <button type="button" class="btn btn-sm met-p-btn" data-met="qtd" onclick="trocarMetricaPedidosMes('qtd')"
+              style="background:transparent; color:#e2e8f0; border:none; font-size:11px; padding:4px 9px;">Qtde (un.)</button>
+          </div>
+          <button type="button" id="btnToggleMesPedidos" class="btn btn-sm"
+            style="background:rgba(255,255,255,0.12); color:#ffffff; border:1px solid rgba(255,255,255,0.28); font-size:11px;"
+            onclick="toggleMesesPedidos()">
+            <i class="fa-solid fa-filter"></i> Somente c/ Movimento
+          </button>
+          <button type="button" class="btn btn-sm"
+            style="background:#10b981; color:#ffffff; border:none; font-size:11px;"
+            onclick="exportarPedidosMesCsv()">
+            <i class="fa-solid fa-file-csv"></i> CSV
+          </button>
+          <button class="modal-close" style="color:#ffffff;"
+            onclick="document.getElementById('modalPedidosMesAMes').classList.remove('is-open')">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" style="padding:0;">
+        <div class="table-wrap" style="max-height:70vh; overflow:auto;">
+          <table class="data-table" id="tabPedidosMesAMes" style="font-size:12px;">
+            <thead>
+              <tr>
+                <th style="min-width:210px; position:sticky; left:0; background:#f8fafc; z-index:2;">STATUS DO PEDIDO</th>
+                {% for m_cod, m_lbl in pedidos_mes_a_mes.meses %}
+                <th class="col-mes-p" data-mes="{{ m_cod }}" data-ativo="{{ '1' if m_cod in pedidos_mes_a_mes.meses_ativos else '0' }}" style="text-align:right; min-width:74px;">{{ m_lbl }}</th>
+                {% endfor %}
+                <th style="text-align:right; min-width:120px; background:#eef2ff; color:#0a1931; position:sticky; right:0; z-index:2;">VALOR TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in pedidos_mes_a_mes.linhas %}
+              <tr>
+                <td style="position:sticky; left:0; background:#ffffff; z-index:1;">
+                  <strong style="font-size:12px; color:{{ row.cor }};">{{ row.label }}</strong>
+                  <div class="mono" style="font-size:10.5px; color:#64748b;">{{ row.num_pedidos }} pedido(s) &middot; {{ row.total_qtd }} un.</div>
+                </td>
+                {% for m_cod, m_lbl in pedidos_mes_a_mes.meses %}
+                {% set pv = row.valor[m_cod] %}
+                {% set pc = row.cashback[m_cod] %}
+                {% set pq = row.qtd[m_cod] %}
+                <td class="mono col-mes-p cell-p-met" data-mes="{{ m_cod }}" data-ativo="{{ '1' if m_cod in pedidos_mes_a_mes.meses_ativos else '0' }}"
+                  data-valor="{% if pv > 0 %}R$ {{ pv|moeda }}{% else %}—{% endif %}"
+                  data-cashback="{% if pc > 0 %}+R$ {{ pc|moeda }}{% else %}—{% endif %}"
+                  data-qtd="{% if pq > 0 %}{{ pq }} un.{% else %}—{% endif %}"
+                  data-zero="{{ '1' if pq == 0 else '0' }}"
+                  style="text-align:right; font-weight:{% if pv > 0 %}700{% else %}400{% endif %}; color:{% if pv > 0 %}#1d4ed8{% else %}#cbd5e1{% endif %};">
+                  {% if pv > 0 %}R$ {{ pv|moeda }}{% else %}&mdash;{% endif %}
+                </td>
+                {% endfor %}
+                <td class="mono cell-p-tot"
+                  data-valor="R$ {{ row.total_valor|moeda }}"
+                  data-cashback="+R$ {{ row.total_cashback|moeda }}"
+                  data-qtd="{{ row.total_qtd }} un."
+                  style="text-align:right; font-weight:800; background:#eef2ff; color:#1d4ed8; position:sticky; right:0; z-index:1;">
+                  R$ {{ row.total_valor|moeda }}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="14" style="text-align:center; padding:24px; color:#64748b;">Nenhum pedido enviado para a Fábrica ainda.</td></tr>
+              {% endfor %}
+            </tbody>
+            {% if pedidos_mes_a_mes.linhas %}
+            <tfoot>
+              <tr style="background:#0c2146; color:#ffffff; font-weight:800;">
+                <td style="position:sticky; left:0; background:#0c2146; z-index:2; color:#ffffff;">TOTAL MENSAL ({{ pedidos_mes_a_mes.total_pedidos }} ped.)</td>
+                {% for m_cod, m_lbl in pedidos_mes_a_mes.meses %}
+                {% set tv = pedidos_mes_a_mes.totais_valor[m_cod] %}
+                {% set tc = pedidos_mes_a_mes.totais_cashback[m_cod] %}
+                {% set tq = pedidos_mes_a_mes.totais_qtd[m_cod] %}
+                <td class="mono col-mes-p cell-p-foot" data-mes="{{ m_cod }}" data-ativo="{{ '1' if m_cod in pedidos_mes_a_mes.meses_ativos else '0' }}"
+                  data-valor="{% if tv > 0 %}R$ {{ tv|moeda }}{% else %}—{% endif %}"
+                  data-cashback="{% if tc > 0 %}+R$ {{ tc|moeda }}{% else %}—{% endif %}"
+                  data-qtd="{% if tq > 0 %}{{ tq }} un.{% else %}—{% endif %}"
+                  style="text-align:right; color:{% if tv > 0 %}#93c5fd{% else %}#64748b{% endif %};">
+                  {% if tv > 0 %}R$ {{ tv|moeda }}{% else %}&mdash;{% endif %}
+                </td>
+                {% endfor %}
+                <td class="mono cell-p-foot-tot"
+                  data-valor="R$ {{ pedidos_mes_a_mes.total_valor_geral|moeda }}"
+                  data-cashback="+R$ {{ pedidos_mes_a_mes.total_cashback_geral|moeda }}"
+                  data-qtd="{{ pedidos_mes_a_mes.total_qtd_geral }} un."
+                  style="text-align:right; font-size:13.5px; position:sticky; right:0; background:#07142b; z-index:2; color:#fcd34d;">
+                  R$ {{ pedidos_mes_a_mes.total_valor_geral|moeda }}
+                </td>
+              </tr>
+            </tfoot>
+            {% endif %}
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <span style="font-size:11.5px; color:#64748b;"><i class="fa-solid fa-boxes-packing"></i> Alterne no topo entre <strong>Valor (R$)</strong>, <strong>Cashback (R$)</strong> e <strong>Qtde (un.)</strong>.</span>
+        <button type="button" class="btn btn-dark btn-sm" onclick="document.getElementById('modalPedidosMesAMes').classList.remove('is-open')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VENDAS B2C VALIDADAS MÊS A MÊS (JAN A DEZ + VALOR TOTAL) -->
+  <div class="modal-backdrop" id="modalVendasMesAMes">
+    <div class="modal-card" style="max-width:1160px; width:96%;">
+      <div class="modal-head" style="background:linear-gradient(135deg,#07142b,#0f2b5b); color:#ffffff;">
+        <div>
+          <h3 style="color:#ffffff; margin:0;"><i class="fa-solid fa-calendar-days" style="color:#fbbf24;"></i> Vendas B2C Validadas Mês a Mês ({{ vendas_mes_a_mes.ano }}) — {{ loja.nome_fantasia }}</h3>
+          <div style="font-size:11.5px; color:#bfdbfe; margin-top:2px;">Evolução mensal por produto oficial (Bônus Sell-Out, Unidades e Valor de Venda)</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div style="display:inline-flex; background:rgba(255,255,255,0.1); border-radius:8px; padding:2px; border:1px solid rgba(255,255,255,0.2);">
+            <button type="button" class="btn btn-sm met-v-btn" data-met="bonus" onclick="trocarMetricaVendasMes('bonus')"
+              style="background:#f59e0b; color:#07142b; border:none; font-size:11px; padding:4px 9px;">Meu Bônus (R$)</button>
+            <button type="button" class="btn btn-sm met-v-btn" data-met="qtd" onclick="trocarMetricaVendasMes('qtd')"
+              style="background:transparent; color:#e2e8f0; border:none; font-size:11px; padding:4px 9px;">Qtde (un.)</button>
+            <button type="button" class="btn btn-sm met-v-btn" data-met="valor" onclick="trocarMetricaVendasMes('valor')"
+              style="background:transparent; color:#e2e8f0; border:none; font-size:11px; padding:4px 9px;">Vendas (R$)</button>
+          </div>
+          <button type="button" id="btnToggleMesVendas" class="btn btn-sm"
+            style="background:rgba(255,255,255,0.12); color:#ffffff; border:1px solid rgba(255,255,255,0.28); font-size:11px;"
+            onclick="toggleMesesVendas()">
+            <i class="fa-solid fa-filter"></i> Somente c/ Movimento
+          </button>
+          <button type="button" class="btn btn-sm"
+            style="background:#10b981; color:#ffffff; border:none; font-size:11px;"
+            onclick="exportarVendasMesCsv()">
+            <i class="fa-solid fa-file-csv"></i> CSV
+          </button>
+          <button class="modal-close" style="color:#ffffff;"
+            onclick="document.getElementById('modalVendasMesAMes').classList.remove('is-open')">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" style="padding:0;">
+        <div class="table-wrap" style="max-height:70vh; overflow:auto;">
+          <table class="data-table" id="tabVendasMesAMes" style="font-size:12px;">
+            <thead>
+              <tr>
+                <th style="min-width:225px; position:sticky; left:0; background:#f8fafc; z-index:2;">PRODUTO / SKU</th>
+                {% for m_cod, m_lbl in vendas_mes_a_mes.meses %}
+                <th class="col-mes-v" data-mes="{{ m_cod }}" data-ativo="{{ '1' if m_cod in vendas_mes_a_mes.meses_ativos else '0' }}" style="text-align:right; min-width:74px;">{{ m_lbl }}</th>
+                {% endfor %}
+                <th style="text-align:right; min-width:115px; background:#fffbeb; color:#92400e; position:sticky; right:0; z-index:2;">VALOR TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in vendas_mes_a_mes.linhas %}
+              <tr>
+                <td style="position:sticky; left:0; background:#ffffff; z-index:1;">
+                  <strong style="font-size:12px; color:#0a1931;">{{ row.produto }}</strong>
+                  <div class="mono" style="font-size:10.5px; color:#64748b;">{{ row.sku }} &middot; {{ row.total_qtd }} un. no ano</div>
+                </td>
+                {% for m_cod, m_lbl in vendas_mes_a_mes.meses %}
+                {% set vb = row.bonus[m_cod] %}
+                {% set vq = row.qtd[m_cod] %}
+                {% set vv = row.valor[m_cod] %}
+                <td class="mono col-mes-v cell-v-met" data-mes="{{ m_cod }}" data-ativo="{{ '1' if m_cod in vendas_mes_a_mes.meses_ativos else '0' }}"
+                  data-bonus="{% if vb > 0 %}+R$ {{ vb|moeda }}{% else %}—{% endif %}"
+                  data-qtd="{% if vq > 0 %}{{ vq }} un.{% else %}—{% endif %}"
+                  data-valor="{% if vv > 0 %}R$ {{ vv|moeda }}{% else %}—{% endif %}"
+                  data-zero="{{ '1' if vq == 0 else '0' }}"
+                  style="text-align:right; font-weight:{% if vb > 0 %}700{% else %}400{% endif %}; color:{% if vb > 0 %}#b45309{% else %}#cbd5e1{% endif %};">
+                  {% if vb > 0 %}+R$ {{ vb|moeda }}{% else %}&mdash;{% endif %}
+                </td>
+                {% endfor %}
+                <td class="mono cell-v-tot"
+                  data-bonus="+R$ {{ row.total_bonus|moeda }}"
+                  data-qtd="{{ row.total_qtd }} un."
+                  data-valor="R$ {{ row.total_valor|moeda }}"
+                  style="text-align:right; font-weight:800; background:#fffbeb; color:#b45309; position:sticky; right:0; z-index:1;">
+                  +R$ {{ row.total_bonus|moeda }}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="14" style="text-align:center; padding:24px; color:#64748b;">Sem vendas B2C registradas nesta loja.</td></tr>
+              {% endfor %}
+            </tbody>
+            {% if vendas_mes_a_mes.linhas %}
+            <tfoot>
+              <tr style="background:#0c2146; color:#ffffff; font-weight:800;">
+                <td style="position:sticky; left:0; background:#0c2146; z-index:2; color:#ffffff;">TOTAL MENSAL ({{ vendas_mes_a_mes.linhas|length }} SKUs)</td>
+                {% for m_cod, m_lbl in vendas_mes_a_mes.meses %}
+                {% set tb = vendas_mes_a_mes.totais_bonus[m_cod] %}
+                {% set tq = vendas_mes_a_mes.totais_qtd[m_cod] %}
+                {% set tv = vendas_mes_a_mes.totais_valor[m_cod] %}
+                <td class="mono col-mes-v cell-v-foot" data-mes="{{ m_cod }}" data-ativo="{{ '1' if m_cod in vendas_mes_a_mes.meses_ativos else '0' }}"
+                  data-bonus="{% if tb > 0 %}+R$ {{ tb|moeda }}{% else %}—{% endif %}"
+                  data-qtd="{% if tq > 0 %}{{ tq }} un.{% else %}—{% endif %}"
+                  data-valor="{% if tv > 0 %}R$ {{ tv|moeda }}{% else %}—{% endif %}"
+                  style="text-align:right; color:{% if tb > 0 %}#fcd34d{% else %}#64748b{% endif %};">
+                  {% if tb > 0 %}+R$ {{ tb|moeda }}{% else %}&mdash;{% endif %}
+                </td>
+                {% endfor %}
+                <td class="mono cell-v-foot-tot"
+                  data-bonus="+R$ {{ vendas_mes_a_mes.total_bonus_geral|moeda }}"
+                  data-qtd="{{ vendas_mes_a_mes.total_qtd_geral }} un."
+                  data-valor="R$ {{ vendas_mes_a_mes.total_valor_geral|moeda }}"
+                  style="text-align:right; font-size:13.5px; position:sticky; right:0; background:#07142b; z-index:2; color:#fcd34d;">
+                  +R$ {{ vendas_mes_a_mes.total_bonus_geral|moeda }}
+                </td>
+              </tr>
+            </tfoot>
+            {% endif %}
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <span style="font-size:11.5px; color:#64748b;"><i class="fa-solid fa-sparkles"></i> Alterne no topo entre <strong>Meu Bônus (R$)</strong>, <strong>Qtde (un.)</strong> e <strong>Vendas (R$)</strong> para análise completa da loja.</span>
+        <button type="button" class="btn btn-dark btn-sm" onclick="document.getElementById('modalVendasMesAMes').classList.remove('is-open')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXTRATO MÊS A MÊS (JAN A DEZ + VALOR TOTAL) -->
+  <div class="modal-backdrop" id="modalExtratoMesAMes">
+    <div class="modal-card" style="max-width:1120px; width:96%;">
+      <div class="modal-head" style="background:linear-gradient(135deg,#07142b,#0f2b5b); color:#ffffff;">
+        <div>
+          <h3 style="color:#ffffff; margin:0;"><i class="fa-solid fa-calendar-days" style="color:#fbbf24;"></i> Extrato Mês a Mês ({{ extrato_mes_a_mes.ano }}) — {{ loja.nome_fantasia }}</h3>
+          <div style="font-size:11.5px; color:#bfdbfe; margin-top:2px;">Movimentações consolidadas por tipo de evento (PIX, B2B, Sell-Out e Resgates)</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" id="btnToggleMesAtivo" class="btn btn-sm"
+            style="background:rgba(255,255,255,0.12); color:#ffffff; border:1px solid rgba(255,255,255,0.28); font-size:11.5px;"
+            onclick="toggleMesesExtrato()">
+            <i class="fa-solid fa-filter"></i> Somente c/ Movimento
+          </button>
+          <button type="button" class="btn btn-sm"
+            style="background:#10b981; color:#ffffff; border:none; font-size:11.5px;"
+            onclick="exportarExtratoMesCsv()">
+            <i class="fa-solid fa-file-csv"></i> CSV
+          </button>
+          <button class="modal-close" style="color:#ffffff;"
+            onclick="document.getElementById('modalExtratoMesAMes').classList.remove('is-open')">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" style="padding:0;">
+        <div class="table-wrap" style="max-height:70vh; overflow:auto;">
+          <table class="data-table" id="tabExtratoMesAMes" style="font-size:12px;">
+            <thead>
+              <tr>
+                <th style="min-width:210px; position:sticky; left:0; background:#f8fafc; z-index:2;">EVENTO / REF</th>
+                {% for m_cod, m_lbl in extrato_mes_a_mes.meses %}
+                <th class="col-mes" data-mes="{{ m_cod }}" data-ativo="{{ '1' if m_cod in extrato_mes_a_mes.meses_ativos else '0' }}" style="text-align:right; min-width:74px;">{{ m_lbl }}</th>
+                {% endfor %}
+                <th style="text-align:right; min-width:110px; background:#eef2ff; color:#0a1931; position:sticky; right:0; z-index:2;">VALOR TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in extrato_mes_a_mes.linhas %}
+              <tr>
+                <td style="position:sticky; left:0; background:#ffffff; z-index:1;">
+                  <strong style="font-size:12px; color:#0a1931;">{{ row.evento }}</strong>
+                  <div style="font-size:10.5px; color:#64748b;">{{ row.descricao }} ({{ row.qtd }}x)</div>
+                </td>
+                {% for m_cod, m_lbl in extrato_mes_a_mes.meses %}
+                {% set vm = row.meses[m_cod] %}
+                <td class="mono col-mes" data-mes="{{ m_cod }}" data-ativo="{{ '1' if m_cod in extrato_mes_a_mes.meses_ativos else '0' }}"
+                  style="text-align:right; font-weight:{% if vm != 0 %}700{% else %}400{% endif %}; color:{% if vm > 0 %}#059669{% elif vm < 0 %}#dc2626{% else %}#cbd5e1{% endif %};">
+                  {% if vm > 0 %}+R$ {{ vm|moeda }}{% elif vm < 0 %}-R$ {{ (vm * -1)|moeda }}{% else %}&mdash;{% endif %}
+                </td>
+                {% endfor %}
+                <td class="mono" style="text-align:right; font-weight:800; background:#f8fafc; position:sticky; right:0; z-index:1; color:{% if row.total >= 0 %}#059669{% else %}#dc2626{% endif %};">
+                  {% if row.total > 0 %}R$ {{ row.total|moeda }}{% elif row.total < 0 %}-R$ {{ (row.total * -1)|moeda }}{% else %}R$ 0,00{% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="14" style="text-align:center; padding:24px; color:#64748b;">Sem movimentações no extrato desta loja.</td></tr>
+              {% endfor %}
+            </tbody>
+            {% if extrato_mes_a_mes.linhas %}
+            <tfoot>
+              <tr style="background:#0c2146; color:#ffffff; font-weight:800;">
+                <td style="position:sticky; left:0; background:#0c2146; z-index:2; color:#ffffff;">TOTAL MENSAL</td>
+                {% for m_cod, m_lbl in extrato_mes_a_mes.meses %}
+                {% set tm = extrato_mes_a_mes.totais_mes[m_cod] %}
+                <td class="mono col-mes" data-mes="{{ m_cod }}" data-ativo="{{ '1' if m_cod in extrato_mes_a_mes.meses_ativos else '0' }}"
+                  style="text-align:right; color:{% if tm > 0 %}#6ee7b7{% elif tm < 0 %}#fca5a5{% else %}#64748b{% endif %};">
+                  {% if tm > 0 %}+R$ {{ tm|moeda }}{% elif tm < 0 %}-R$ {{ (tm * -1)|moeda }}{% else %}&mdash;{% endif %}
+                </td>
+                {% endfor %}
+                {% set tg = extrato_mes_a_mes.total_geral %}
+                <td class="mono" style="text-align:right; font-size:13.5px; position:sticky; right:0; background:#07142b; z-index:2; color:{% if tg >= 0 %}#6ee7b7{% else %}#fca5a5{% endif %};">
+                  {% if tg >= 0 %}R$ {{ tg|moeda }}{% else %}-R$ {{ (tg * -1)|moeda }}{% endif %}
+                </td>
+              </tr>
+            </tfoot>
+            {% endif %}
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <span style="font-size:11.5px; color:#64748b;"><i class="fa-solid fa-circle-info"></i> Valores em verde representam créditos recebidos; valores em vermelho representam liquidações/resgates.</span>
+        <button type="button" class="btn btn-dark btn-sm" onclick="document.getElementById('modalExtratoMesAMes').classList.remove('is-open')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let _somenteMesesAtivos = false;
+    function toggleMesesExtrato() {
+      _somenteMesesAtivos = !_somenteMesesAtivos;
+      document.querySelectorAll('#tabExtratoMesAMes .col-mes').forEach(el => {
+        if (_somenteMesesAtivos && el.dataset.ativo === '0') {
+          el.style.display = 'none';
+        } else {
+          el.style.display = '';
+        }
+      });
+      const btn = document.getElementById('btnToggleMesAtivo');
+      btn.innerHTML = _somenteMesesAtivos
+        ? '<i class="fa-solid fa-calendar"></i> Mostrar Ano Completo (12m)'
+        : '<i class="fa-solid fa-filter"></i> Somente c/ Movimento';
+    }
+
+    function exportarExtratoMesCsv() {
+      const rows = Array.from(document.querySelectorAll('#tabExtratoMesAMes tr'));
+      const csv = rows.map(tr =>
+        Array.from(tr.children)
+          .filter(td => td.style.display !== 'none')
+          .map(td => '"' + (td.innerText || '').replace(/\s+/g, ' ').trim().replace(/"/g, '""') + '"')
+          .join(';')
+      ).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'extrato_mes_a_mes_{{ loja.codigo_loja }}_{{ extrato_mes_a_mes.ano }}.csv';
+      a.click();
+    }
+
+    let _somenteMesesVendas = false;
+    function toggleMesesVendas() {
+      _somenteMesesVendas = !_somenteMesesVendas;
+      document.querySelectorAll('#tabVendasMesAMes .col-mes-v').forEach(el => {
+        el.style.display = (_somenteMesesVendas && el.dataset.ativo === '0') ? 'none' : '';
+      });
+      const btn = document.getElementById('btnToggleMesVendas');
+      btn.innerHTML = _somenteMesesVendas
+        ? '<i class="fa-solid fa-calendar"></i> Mostrar 12 Meses'
+        : '<i class="fa-solid fa-filter"></i> Somente c/ Movimento';
+    }
+
+    function trocarMetricaVendasMes(met) {
+      document.querySelectorAll('.met-v-btn').forEach(b => {
+        const on = b.dataset.met === met;
+        b.style.background = on ? '#f59e0b' : 'transparent';
+        b.style.color = on ? '#07142b' : '#e2e8f0';
+      });
+      const corAtiva = met === 'bonus' ? '#b45309' : (met === 'qtd' ? '#1d4ed8' : '#059669');
+      document.querySelectorAll('#tabVendasMesAMes .cell-v-met').forEach(td => {
+        td.textContent = td.dataset[met] || '—';
+        if (td.dataset.zero !== '1') td.style.color = corAtiva;
+      });
+      document.querySelectorAll('#tabVendasMesAMes .cell-v-tot').forEach(td => {
+        td.textContent = td.dataset[met] || '—';
+        td.style.color = corAtiva;
+      });
+      document.querySelectorAll('#tabVendasMesAMes .cell-v-foot, #tabVendasMesAMes .cell-v-foot-tot').forEach(td => {
+        td.textContent = td.dataset[met] || '—';
+      });
+    }
+
+    function exportarVendasMesCsv() {
+      const rows = Array.from(document.querySelectorAll('#tabVendasMesAMes tr'));
+      const csv = rows.map(tr =>
+        Array.from(tr.children)
+          .filter(td => td.style.display !== 'none')
+          .map(td => '"' + (td.innerText || '').replace(/\s+/g, ' ').trim().replace(/"/g, '""') + '"')
+          .join(';')
+      ).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vendas_b2c_mes_a_mes_{{ loja.codigo_loja }}_{{ vendas_mes_a_mes.ano }}.csv';
+      a.click();
+    }
+
+    let _somenteMesesPedidos = false;
+    function toggleMesesPedidos() {
+      _somenteMesesPedidos = !_somenteMesesPedidos;
+      document.querySelectorAll('#tabPedidosMesAMes .col-mes-p').forEach(el => {
+        el.style.display = (_somenteMesesPedidos && el.dataset.ativo === '0') ? 'none' : '';
+      });
+      const btn = document.getElementById('btnToggleMesPedidos');
+      btn.innerHTML = _somenteMesesPedidos
+        ? '<i class="fa-solid fa-calendar"></i> Mostrar 12 Meses'
+        : '<i class="fa-solid fa-filter"></i> Somente c/ Movimento';
+    }
+
+    function trocarMetricaPedidosMes(met) {
+      document.querySelectorAll('.met-p-btn').forEach(b => {
+        const on = b.dataset.met === met;
+        b.style.background = on ? '#f59e0b' : 'transparent';
+        b.style.color = on ? '#07142b' : '#e2e8f0';
+      });
+      const corAtiva = met === 'valor' ? '#1d4ed8' : (met === 'cashback' ? '#059669' : '#7c3aed');
+      document.querySelectorAll('#tabPedidosMesAMes .cell-p-met').forEach(td => {
+        td.textContent = td.dataset[met] || '—';
+        if (td.dataset.zero !== '1') td.style.color = corAtiva;
+      });
+      document.querySelectorAll('#tabPedidosMesAMes .cell-p-tot').forEach(td => {
+        td.textContent = td.dataset[met] || '—';
+        td.style.color = corAtiva;
+      });
+      document.querySelectorAll('#tabPedidosMesAMes .cell-p-foot, #tabPedidosMesAMes .cell-p-foot-tot').forEach(td => {
+        td.textContent = td.dataset[met] || '—';
+      });
+    }
+
+    function exportarPedidosMesCsv() {
+      const rows = Array.from(document.querySelectorAll('#tabPedidosMesAMes tr'));
+      const csv = rows.map(tr =>
+        Array.from(tr.children)
+          .filter(td => td.style.display !== 'none')
+          .map(td => '"' + (td.innerText || '').replace(/\s+/g, ' ').trim().replace(/"/g, '""') + '"')
+          .join(';')
+      ).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'meus_pedidos_mes_a_mes_{{ loja.codigo_loja }}_{{ pedidos_mes_a_mes.ano }}.csv';
+      a.click();
+    }
+  </script>
+
+  <!-- MODAL: RECOMPRA RÁPIDA B2B (50un + R$1000) -->
+  <div class="modal-backdrop" id="modalRecompraLoja">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3><i class="fa-solid fa-boxes-packing" style="color:#d97706;"></i> Novo Pedido na Fábrica (Meta 50un + R$
+          1.000)</h3>
+        <button class="modal-close"
+          onclick="document.getElementById('modalRecompraLoja').classList.remove('is-open')">&times;</button>
+      </div>
+      <form method="POST" action="/api/pedidos-b2b">
+        <input type="hidden" name="distribuidor_id" value="{{ loja.id }}">
+        <input type="hidden" name="origem_pedido" value="PORTAL_DISTRIBUIDOR">
+        <div class="modal-body">
+          <div
+            style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:10px 12px; font-size:12px; color:#92400e; margin-bottom:14px;">
+            <i class="fa-solid fa-sparkles"></i> Peça <strong>50+ produtos</strong> com valor de <strong>R$
+              1.000,00+</strong> para ganhar <strong>5% de Cashback imediato</strong> a receber da Fábrica e abastecer
+            seu
+            Estoque Virtual!
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+            <div><label class="form-label">Quantidade (un.) *</label><input type="number" name="quantidade_total"
+                class="form-control mono" value="50" min="1" required></div>
+            <div><label class="form-label">Valor Total (R$) *</label><input type="number" step="0.01" name="valor_total"
+                class="form-control mono" value="1500.00" min="1" required></div>
+          </div>
+          <div><label class="form-label">Mix de Cosméticos</label><input type="text" name="itens_resumo"
+              class="form-control" value="30x Pomada Matte + 20x Shampoo Keratin Gold"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline"
+            onclick="document.getElementById('modalRecompraLoja').classList.remove('is-open')">Cancelar</button>
+          <button type="submit" class="btn btn-gold"><i class="fa-solid fa-check"></i> Confirmar Pedido B2B</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endblock %}

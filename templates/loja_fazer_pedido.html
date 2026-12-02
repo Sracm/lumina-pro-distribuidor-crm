@@ -1,0 +1,501 @@
+{% extends "base.html" %}
+{% block title %}Fazer Pedido de Produtos · {{ loja.nome_fantasia }}{% endblock %}
+{% block breadcrumb %}Fazer Pedido à Fábrica ({{ loja.codigo_loja }}){% endblock %}
+
+{% block extra_head %}
+<style>
+  .qty-ctrl { display:inline-flex; align-items:center; gap:4px; }
+  .qty-btn {
+    width:30px; height:30px; border-radius:8px; border:1px solid #cbd5e1;
+    background:#f8fafc; color:#0a1931; font-weight:800; font-size:15px; cursor:pointer;
+  }
+  .qty-btn:hover { background:#dbeafe; border-color:#1d4ed8; }
+  .qty-input {
+    width:62px; text-align:center; padding:5px 4px; border:1.5px solid #cbd5e1;
+    border-radius:8px; font-weight:800; font-size:14px; color:#0a1931;
+  }
+  .order-sticky-summary {
+    position: sticky; bottom: 14px; z-index: 20;
+    background: linear-gradient(135deg, #07142b 0%, #0f2b5b 60%, #163b7a 100%);
+    color: #fff; border-radius: 18px; padding: 18px 22px;
+    box-shadow: 0 18px 44px rgba(7, 20, 43, 0.4);
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    margin-top: 18px;
+  }
+  .pay-opt-group { display:flex; gap:8px; flex-wrap:wrap; }
+  .pay-opt-card {
+    position:relative; cursor:pointer; display:inline-flex; align-items:center; gap:8px;
+    padding:10px 15px; border-radius:12px; border:1.5px solid #cbd5e1;
+    background:#ffffff; color:#0a1931; font-weight:700; font-size:13px; transition:all 0.16s;
+  }
+  .pay-opt-card input { position:absolute; opacity:0; pointer-events:none; }
+  .pay-opt-card:hover { border-color:#1d4ed8; background:#eff6ff; }
+  .pay-opt-card.active {
+    border-color:#1d4ed8; background:linear-gradient(135deg, #0c2146, #163b7a);
+    color:#ffffff; box-shadow:0 6px 16px rgba(12, 33, 70, 0.22);
+  }
+  .add-sku-bar {
+    background: linear-gradient(135deg, #f0f7ff 0%, #eef2ff 100%);
+    border-top: 1px solid #dbe4f0;
+    border-bottom: 1.5px solid #bfdbfe;
+    padding: 14px 20px;
+  }
+  .add-sku-grid {
+    display:grid;
+    grid-template-columns: 1.15fr 1.65fr 0.8fr 0.65fr auto;
+    gap:10px;
+    align-items:end;
+  }
+  .sku-chip-quick {
+    display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px;
+    background:#ffffff; border:1px solid #cbd5e1; color:#1e3a8a; font-size:11px; font-weight:700;
+    cursor:pointer; transition:all 0.14s; font-family:inherit;
+  }
+  .sku-chip-quick:hover { background:#1d4ed8; color:#ffffff; border-color:#1d4ed8; }
+  @media (max-width: 960px) { .add-sku-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <div class="eyebrow">CARRINHO ATACADO B2B · {{ loja.nome_fantasia }} ({{ loja.codigo_loja }})</div>
+    <h1><i class="fa-solid fa-cart-shopping" style="color:#1d4ed8;"></i> Fazer Pedido de Produtos para a Fábrica</h1>
+    <p>Escolha a quantidade por <strong>SKU</strong>, veja o cálculo em tempo real (Unitário, Subtotal e Total) e envie para o <strong>Aprovador da Fábrica</strong> analisar descontos e faturar.</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <select class="form-control" style="width:auto; padding:8px 12px; font-size:12.5px;" onchange="window.location.href='/loja/fazer-pedido?dist_id=' + this.value">
+      {% for l in todas_lojas %}
+        <option value="{{ l.id }}" {% if l.id == loja.id %}selected{% endif %}>{{ l.nome_fantasia }} ({{ l.codigo_loja }})</option>
+      {% endfor %}
+    </select>
+    <button type="button" class="btn btn-gold" onclick="preencherSugestaoIA()"><i class="fa-solid fa-wand-magic-sparkles"></i> Preencher c/ Sugestão IA</button>
+    <a href="{{ url_for('loja_meus_pedidos_view', dist_id=loja.id) }}" class="btn btn-outline"><i class="fa-solid fa-list-check"></i> Meus Pedidos</a>
+  </div>
+</div>
+
+<form method="POST" action="/api/loja/enviar-pedido" id="formPedidoSku" onsubmit="return prepararEnvioPedido()">
+  <input type="hidden" name="distribuidor_id" value="{{ loja.id }}">
+  <input type="hidden" name="itens_pedido_json" id="inItensJson" value="[]">
+
+  <!-- TABELA DE PEDIDO POR SKU (SKU | PRODUTO | ESTOQUE | QTDE | VALOR UNITÁRIO | VALOR SUBTOTAL) -->
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Catálogo Completo da Fábrica — Todos os {{ produtos|length }} SKUs Disponíveis</h2>
+        <p>Monte seu pedido com <strong>qualquer SKU do nosso portfólio</strong> (não apenas os itens em ruptura). Nível atual: <strong style="color:{{ tier_loja.cor }};">{{ tier_loja.nome }}</strong> &rarr; atingindo <strong>50+ un. e R$ 1.000+</strong> você ganha <strong>{{ "%.1f"|format(tier_loja.pct_b2b) }}% de Cashback B2B</strong>.</p>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="zerarQuantidades()"><i class="fa-solid fa-eraser"></i> Zerar Carrinho</button>
+    </div>
+
+    <!-- BARRA RÁPIDA: INCLUIR QUALQUER PRODUTO POR SKU (MESMO FORA DA LISTA DE RUPTURA) -->
+    <div class="add-sku-bar">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <span style="font-size:12px; font-weight:800; color:#0c2146;">
+          <i class="fa-solid fa-plus-circle" style="color:#1d4ed8;"></i> Incluir Produto Livre por SKU (Catálogo Geral da Fábrica — fora da ruptura)
+        </span>
+        <span id="addSkuMsg" style="font-size:11.5px; font-weight:700; color:#1d4ed8;"></span>
+      </div>
+      <div class="add-sku-grid">
+        <div>
+          <label class="form-label" style="margin-bottom:4px;">Código SKU ou EAN-13</label>
+          <input type="text" id="inAddSku" list="dlCatalogoFabrica" class="form-control mono"
+            placeholder="Digite o SKU (ex: LUM-BL-07)..." autocomplete="off"
+            oninput="buscarSkuLivre()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); incluirSkuNaLista(); }">
+          <datalist id="dlCatalogoFabrica">
+            {% for cb in catalogo_busca %}
+              <option value="{{ cb.sku }}">{{ cb.nome }} — R$ {{ cb.preco_atacado|moeda }}</option>
+            {% endfor %}
+          </datalist>
+        </div>
+        <div>
+          <label class="form-label" style="margin-bottom:4px;">Nome do Produto (Automático)</label>
+          <input type="text" id="outAddNome" class="form-control" readonly placeholder="Selecione ou digite um SKU oficial..." style="background:#ffffff; color:#0a1931; font-weight:700;">
+        </div>
+        <div>
+          <label class="form-label" style="margin-bottom:4px;">Valor Unitário</label>
+          <input type="text" id="outAddPreco" class="form-control mono" readonly placeholder="R$ 0,00" style="background:#ffffff; color:#059669; font-weight:800;">
+        </div>
+        <div>
+          <label class="form-label" style="margin-bottom:4px;">Qtde</label>
+          <input type="number" id="inAddQtd" class="form-control mono" min="1" value="10" style="text-align:center; font-weight:800;">
+        </div>
+        <div>
+          <button type="button" class="btn btn-dark" onclick="incluirSkuNaLista()" style="height:40px; white-space:nowrap;">
+            <i class="fa-solid fa-cart-plus"></i> Incluir no Pedido
+          </button>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:9px;">
+        <span style="font-size:11px; color:#475569; font-weight:700;">SKUs extras do catálogo (clique para testar):</span>
+        {% for ex in catalogo_extra %}
+        <button type="button" class="sku-chip-quick mono" onclick="preencherBuscaSku('{{ ex.sku }}')" title="{{ ex.nome }} (R$ {{ ex.preco_atacado|moeda }})">
+          + {{ ex.sku }} · {{ ex.nome.split(' ')[0] }} {{ ex.nome.split(' ')[1] }}
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>NOME DO PRODUTO</th>
+            <th style="text-align:center;">SEU ESTOQUE / IA</th>
+            <th style="text-align:center;">QTDE</th>
+            <th style="text-align:right;">VALOR UNITÁRIO</th>
+            <th style="text-align:right;">VALOR (SUBTOTAL)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in produtos %}
+          <tr data-ean="{{ p.ean13 }}" data-sku="{{ p.sku }}" data-preco="{{ p.preco_atacado }}" data-sug-ia="{{ p.sugestao_ia }}">
+            <td>
+              <span class="badge slate mono">{{ p.sku }}</span>
+              <div class="mono" style="font-size:10px; color:#64748b; margin-top:2px;">{{ p.ean13 }}</div>
+            </td>
+            <td>
+              <strong>{{ p.nome }}</strong>
+              <div style="font-size:11px; color:#64748b;">{{ p.linha }} &middot; {{ p.volume }} &middot; Sugerido B2C: R$ {{ p.preco_sugerido_b2c|moeda }}</div>
+            </td>
+            <td style="text-align:center;">
+              {% if p.risco in ('RUPTURA','CRITICO') %}
+                <span class="badge red mono">{{ p.estoque_atual }} un. ({% if p.estoque_atual <= 0 %}0d{% else %}{{ "%.0f"|format(p.dias_cobertura) }}d{% endif %})</span>
+              {% elif p.risco == 'ATENCAO' %}
+                <span class="badge gold mono">{{ p.estoque_atual }} un. ({{ "%.0f"|format(p.dias_cobertura) }}d)</span>
+              {% else %}
+                <span class="badge green mono">{{ p.estoque_atual }} un.</span>
+              {% endif %}
+              {% if p.sugestao_ia > 0 %}
+                <div style="font-size:10.5px; color:#1d4ed8; font-weight:700; margin-top:2px;">IA sugere: +{{ p.sugestao_ia }}</div>
+              {% endif %}
+            </td>
+            <td style="text-align:center;">
+              <div class="qty-ctrl">
+                <button type="button" class="qty-btn" onclick="alterarQtd(this, -5)">&minus;</button>
+                <input type="number" min="0" value="0" class="qty-input mono" oninput="recalcularCarrinho()">
+                <button type="button" class="qty-btn" onclick="alterarQtd(this, 5)">+</button>
+              </div>
+            </td>
+            <td class="mono" style="text-align:right; font-weight:700; color:#334155;">
+              R$ {{ p.preco_atacado|moeda }}
+            </td>
+            <td class="mono sub-cell" style="text-align:right; font-weight:800; font-size:14px; color:#0a1931;">
+              R$ 0,00
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CONDIÇÃO & FORMA DE PAGAMENTO + OBSERVAÇÕES -->
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <h2><i class="fa-solid fa-credit-card" style="color:#1d4ed8;"></i> Forma e Prazo de Pagamento (Enviado para Aprovação Comercial)</h2>
+        <p>Selecione a forma e a condição desejada. O Gerente Comercial da Fábrica receberá estas informações para aprovar, conceder desconto ou responder.</p>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:18px; margin-bottom:16px;">
+        <div>
+          <label class="form-label"><i class="fa-solid fa-wallet" style="color:#059669;"></i> Forma de Pagamento *</label>
+          <div class="pay-opt-group" id="grpFormaPag">
+            <label class="pay-opt-card active" onclick="selecionarOpcaoPag('grpFormaPag', this)">
+              <input type="radio" name="forma_pagamento" value="PIX" checked>
+              <i class="fa-solid fa-bolt" style="color:#10b981;"></i> PIX
+            </label>
+            <label class="pay-opt-card" onclick="selecionarOpcaoPag('grpFormaPag', this)">
+              <input type="radio" name="forma_pagamento" value="Boleto">
+              <i class="fa-solid fa-barcode" style="color:#f59e0b;"></i> Boleto
+            </label>
+            <label class="pay-opt-card" onclick="selecionarOpcaoPag('grpFormaPag', this)">
+              <input type="radio" name="forma_pagamento" value="Cartão">
+              <i class="fa-solid fa-credit-card" style="color:#38bdf8;"></i> Cartão
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label"><i class="fa-solid fa-calendar-days" style="color:#1d4ed8;"></i> Prazo / Condição de Pagamento *</label>
+          <div class="pay-opt-group" id="grpPrazoPag">
+            <label class="pay-opt-card active" onclick="selecionarOpcaoPag('grpPrazoPag', this)">
+              <input type="radio" name="prazo_pagamento" value="À Vista" checked> À Vista
+            </label>
+            <label class="pay-opt-card" onclick="selecionarOpcaoPag('grpPrazoPag', this)">
+              <input type="radio" name="prazo_pagamento" value="30 dias"> 30 dias
+            </label>
+            <label class="pay-opt-card" onclick="selecionarOpcaoPag('grpPrazoPag', this)">
+              <input type="radio" name="prazo_pagamento" value="45 dias"> 45 dias
+            </label>
+            <label class="pay-opt-card" onclick="selecionarOpcaoPag('grpPrazoPag', this)">
+              <input type="radio" name="prazo_pagamento" value="90 dias"> 90 dias
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-label"><i class="fa-solid fa-layer-group" style="color:#7c3aed;"></i> Quantidade de Vezes (01x a 06x) *</label>
+          <div class="pay-opt-group" id="grpParcelasPag">
+            {% for pv in [1, 2, 3, 4, 5, 6] %}
+            <label class="pay-opt-card {% if pv == 1 %}active{% endif %}" onclick="selecionarOpcaoPag('grpParcelasPag', this)" style="padding:10px 13px;">
+              <input type="radio" name="parcelas" value="{{ pv }}" {% if pv == 1 %}checked{% endif %}> 0{{ pv }}x
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <label class="form-label"><i class="fa-solid fa-comment-dots" style="color:#1d4ed8;"></i> Observação ou Solicitação de Desconto para o Gerente Comercial (Opcional)</label>
+      <input type="text" name="observacoes" class="form-control" placeholder="Ex: Pedido de reposição quinzenal + linha completa — favor analisar desconto comercial para pagamento escolhido...">
+    </div>
+  </div>
+
+  <!-- RESUMO FIXO DO PEDIDO (CALCULA TUDO AO VIVO) -->
+  <div class="order-sticky-summary">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:14px; align-items:center;">
+      <div>
+        <div style="font-size:11px; color:#bfdbfe; font-weight:700;">TOTAL DE PRODUTOS (META &ge; 50)</div>
+        <div class="mono" style="font-size:24px; font-weight:800;" id="sumQtde">0 un.</div>
+        <div class="meta-bar-track" style="background:rgba(255,255,255,0.18); height:7px;"><div id="barSumQtd" class="meta-bar-fill" style="width:0%; background:#f59e0b;"></div></div>
+      </div>
+      <div>
+        <div style="font-size:11px; color:#bfdbfe; font-weight:700;">VALOR TOTAL DO PEDIDO (META &ge; R$ 1k)</div>
+        <div class="mono" style="font-size:24px; font-weight:800; color:#fcd34d;" id="sumValor">R$ 0,00</div>
+        <div class="meta-bar-track" style="background:rgba(255,255,255,0.18); height:7px;"><div id="barSumVal" class="meta-bar-fill" style="width:0%; background:#f59e0b;"></div></div>
+      </div>
+      <div>
+        <div style="font-size:11px; color:#bfdbfe; font-weight:700;">CASHBACK B2B &middot; CONDIÇÃO</div>
+        <div class="mono" style="font-size:22px; font-weight:800; color:#34d399;" id="sumCashback">R$ 0,00</div>
+        <div style="font-size:11px; color:#dbeafe;" id="sumCondTxt"><i class="fa-solid fa-credit-card"></i> PIX &middot; À Vista</div>
+        <div style="font-size:10.5px; color:#93c5fd;" id="sumMetaTxt">Adicione 50+ un. e R$ 1.000+</div>
+      </div>
+      <div style="text-align:right;">
+        <button type="submit" class="btn btn-emerald" style="width:100%; padding:13px 16px; font-size:14px;">
+          <i class="fa-solid fa-paper-plane"></i> Enviar Pedido para Fábrica
+        </button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const PCT_B2B = {{ tier_loja.pct_b2b }};
+  const CATALOGO_FABRICA = {{ catalogo_busca_json|safe }};
+  let _skuLivreAtual = null;
+
+  function fmtRS(v) {
+    return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function preencherBuscaSku(sku) {
+    document.getElementById('inAddSku').value = sku;
+    buscarSkuLivre();
+    document.getElementById('inAddQtd').focus();
+  }
+
+  function buscarSkuLivre() {
+    const q = (document.getElementById('inAddSku').value || '').trim().toUpperCase();
+    const outNome = document.getElementById('outAddNome');
+    const outPreco = document.getElementById('outAddPreco');
+    const msg = document.getElementById('addSkuMsg');
+
+    if (!q) {
+      _skuLivreAtual = null;
+      outNome.value = '';
+      outPreco.value = '';
+      msg.textContent = '';
+      return;
+    }
+
+    const hit = CATALOGO_FABRICA.find(p =>
+      p.sku.toUpperCase() === q || p.ean13 === q || p.nome.toUpperCase().includes(q)
+    );
+    if (hit) {
+      _skuLivreAtual = hit;
+      outNome.value = hit.nome;
+      outPreco.value = fmtRS(hit.preco_atacado);
+      msg.style.color = '#059669';
+      msg.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${hit.sku} localizado (${hit.linha}) — pronto para incluir!`;
+    } else {
+      _skuLivreAtual = null;
+      outNome.value = '';
+      outPreco.value = '';
+      msg.style.color = '#dc2626';
+      msg.textContent = 'SKU não encontrado no catálogo oficial da Fábrica.';
+    }
+  }
+
+  function incluirSkuNaLista() {
+    if (!_skuLivreAtual) {
+      buscarSkuLivre();
+    }
+    if (!_skuLivreAtual) {
+      alert('Digite ou selecione um SKU oficial da Fábrica primeiro (ex: LUM-BL-07).');
+      document.getElementById('inAddSku').focus();
+      return;
+    }
+
+    const qtdAdd = Math.max(1, parseInt(document.getElementById('inAddQtd').value || '1', 10) || 1);
+    const tbody = document.querySelector('#formPedidoSku tbody');
+    let trExist = tbody.querySelector(`tr[data-sku="${_skuLivreAtual.sku}"]`);
+
+    if (trExist) {
+      const inp = trExist.querySelector('.qty-input');
+      inp.value = (parseInt(inp.value || '0', 10) || 0) + qtdAdd;
+    } else {
+      const p = _skuLivreAtual;
+      const tr = document.createElement('tr');
+      tr.dataset.ean = p.ean13;
+      tr.dataset.sku = p.sku;
+      tr.dataset.preco = p.preco_atacado;
+      tr.dataset.sugIa = '0';
+      tr.innerHTML = `
+        <td>
+          <span class="badge violet mono">${p.sku}</span>
+          <div class="mono" style="font-size:10px; color:#64748b; margin-top:2px;">${p.ean13}</div>
+        </td>
+        <td>
+          <strong>${p.nome}</strong>
+          <div style="font-size:11px; color:#64748b;">${p.linha} &middot; ${p.volume} &middot; Sugerido B2C: ${fmtRS(p.preco_sugerido_b2c)}</div>
+        </td>
+        <td style="text-align:center;">
+          <span class="badge" style="background:#eef2ff; color:#1d4ed8; border:1px solid #93c5fd; font-size:10.5px;">
+            <i class="fa-solid fa-plus"></i> Extra Catálogo
+          </span>
+          <div style="margin-top:3px;">
+            <button type="button" onclick="this.closest('tr').remove(); recalcularCarrinho();" style="background:none; border:none; color:#dc2626; font-size:10.5px; cursor:pointer; font-weight:700;">&times; Remover</button>
+          </div>
+        </td>
+        <td style="text-align:center;">
+          <div class="qty-ctrl">
+            <button type="button" class="qty-btn" onclick="alterarQtd(this, -5)">&minus;</button>
+            <input type="number" min="0" value="${qtdAdd}" class="qty-input mono" oninput="recalcularCarrinho()">
+            <button type="button" class="qty-btn" onclick="alterarQtd(this, 5)">+</button>
+          </div>
+        </td>
+        <td class="mono" style="text-align:right; font-weight:700; color:#334155;">${fmtRS(p.preco_atacado)}</td>
+        <td class="mono sub-cell" style="text-align:right; font-weight:800; font-size:14px; color:#059669;">${fmtRS(p.preco_atacado * qtdAdd)}</td>
+      `;
+      tbody.insertBefore(tr, tbody.firstChild);
+      trExist = tr;
+    }
+
+    recalcularCarrinho();
+    trExist.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    const msg = document.getElementById('addSkuMsg');
+    msg.style.color = '#059669';
+    msg.innerHTML = `<i class="fa-solid fa-check-double"></i> +${qtdAdd} un. de ${_skuLivreAtual.sku} incluído(s) na lista do pedido!`;
+    document.getElementById('inAddSku').value = '';
+    document.getElementById('outAddNome').value = '';
+    document.getElementById('outAddPreco').value = '';
+    _skuLivreAtual = null;
+  }
+
+  function alterarQtd(btn, delta) {
+    const inp = btn.parentElement.querySelector('.qty-input');
+    const novo = Math.max(0, (parseInt(inp.value || '0', 10) || 0) + delta);
+    inp.value = novo;
+    recalcularCarrinho();
+  }
+
+  function zerarQuantidades() {
+    document.querySelectorAll('.qty-input').forEach(i => i.value = 0);
+    recalcularCarrinho();
+  }
+
+  function preencherSugestaoIA() {
+    let soma = 0;
+    const rows = Array.from(document.querySelectorAll('#formPedidoSku tbody tr'));
+    rows.forEach(tr => {
+      const sug = parseInt(tr.dataset.sugIa || '0', 10);
+      const inp = tr.querySelector('.qty-input');
+      inp.value = sug > 0 ? sug : 0;
+      soma += sug;
+    });
+    // Se a soma dos SKUs críticos ficar abaixo de 50 un., completa nos itens mais girados para garantir o cashback!
+    if (soma < 50 && rows.length > 0) {
+      const falta = 50 - soma;
+      const inp0 = rows[0].querySelector('.qty-input');
+      inp0.value = (parseInt(inp0.value || '0', 10) || 0) + falta;
+    }
+    recalcularCarrinho();
+  }
+
+  function recalcularCarrinho() {
+    let totQ = 0, totV = 0;
+    document.querySelectorAll('#formPedidoSku tbody tr').forEach(tr => {
+      const q = Math.max(0, parseInt(tr.querySelector('.qty-input').value || '0', 10) || 0);
+      const pu = parseFloat(tr.dataset.preco || '0');
+      const sub = q * pu;
+      totQ += q;
+      totV += sub;
+      const cell = tr.querySelector('.sub-cell');
+      cell.textContent = fmtRS(sub);
+      cell.style.color = sub > 0 ? '#059669' : '#94a3b8';
+      tr.style.background = q > 0 ? '#f0fdf4' : '';
+    });
+
+    const okQ = totQ >= 50;
+    const okV = totV >= 1000;
+    const cb = (okQ && okV) ? (totV * (PCT_B2B / 100.0)) : 0;
+
+    document.getElementById('sumQtde').textContent = `${totQ} un.`;
+    document.getElementById('sumValor').textContent = fmtRS(totV);
+    document.getElementById('sumCashback').textContent = '+ ' + fmtRS(cb);
+    document.getElementById('barSumQtd').style.width = Math.min(100, (totQ / 50) * 100) + '%';
+    document.getElementById('barSumQtd').style.background = okQ ? '#34d399' : '#f59e0b';
+    document.getElementById('barSumVal').style.width = Math.min(100, (totV / 1000) * 100) + '%';
+    document.getElementById('barSumVal').style.background = okV ? '#34d399' : '#f59e0b';
+    document.getElementById('sumMetaTxt').textContent = (okQ && okV)
+      ? 'Meta atingida! Cashback será liberado na aprovação.'
+      : `Faltam ${Math.max(0, 50 - totQ)} un. / ${fmtRS(Math.max(0, 1000 - totV))} p/ cashback.`;
+    atualizarResumoCondicao(totV);
+  }
+
+  let _ultimoTotVal = 0;
+  function atualizarResumoCondicao(totV) {
+    if (typeof totV === 'number') _ultimoTotVal = totV;
+    const fp = document.querySelector('input[name="forma_pagamento"]:checked')?.value || 'PIX';
+    const pr = document.querySelector('input[name="prazo_pagamento"]:checked')?.value || 'À Vista';
+    const px = parseInt(document.querySelector('input[name="parcelas"]:checked')?.value || '1', 10) || 1;
+    const condEl = document.getElementById('sumCondTxt');
+    if (condEl) {
+      const parcTxt = _ultimoTotVal > 0 ? `0${px}x de ${fmtRS(_ultimoTotVal / px)}` : `0${px}x`;
+      condEl.innerHTML = `<i class="fa-solid fa-credit-card"></i> ${fp} &middot; ${pr} &middot; ${parcTxt}`;
+    }
+  }
+
+  function prepararEnvioPedido() {
+    const itens = [];
+    document.querySelectorAll('#formPedidoSku tbody tr').forEach(tr => {
+      const q = Math.max(0, parseInt(tr.querySelector('.qty-input').value || '0', 10) || 0);
+      if (q > 0) {
+        itens.push({ ean: tr.dataset.ean, sku: tr.dataset.sku, qtd: q });
+      }
+    });
+    if (itens.length === 0) {
+      alert('Adicione pelo menos 1 produto (QTDE > 0) antes de enviar o pedido para a Fábrica!');
+      return false;
+    }
+    document.getElementById('inItensJson').value = JSON.stringify(itens);
+    return true;
+  }
+
+  function selecionarOpcaoPag(groupId, lblEl) {
+    document.querySelectorAll('#' + groupId + ' .pay-opt-card').forEach(el => el.classList.remove('active'));
+    lblEl.classList.add('active');
+    const r = lblEl.querySelector('input[type="radio"]');
+    if (r) r.checked = true;
+    atualizarResumoCondicao();
+  }
+
+  recalcularCarrinho();
+</script>
+{% endblock %}

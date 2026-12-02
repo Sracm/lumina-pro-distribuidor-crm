@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}IA Previsão de Ruptura de Estoque · Lumina Pro{% endblock %}
+{% block breadcrumb %}Torre de Controle IA — Previsão de Ruptura{% endblock %}
+
+{% block extra_head %}
+<style>
+  .heat-table { width: 100%; table-layout: fixed; }
+  .heat-table th, .heat-table td { padding: 9px 5px !important; vertical-align: middle; }
+  .heat-table th:first-child, .heat-table td:first-child { padding-left: 14px !important; }
+  .heat-table th:last-child, .heat-table td:last-child { padding-right: 12px !important; }
+  .heat-cell {
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 100%; max-width: 72px; min-width: 56px; padding: 6px 4px; border-radius: 10px; text-decoration: none;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .heat-cell:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(10,25,49,0.14); }
+  .heat-crit { background: #fee2e2; color: #991b1b; border: 1.5px solid #f87171; }
+  .heat-warn { background: #fef3c7; color: #92400e; border: 1.5px solid #fbbf24; }
+  .heat-ok   { background: #dcfce7; color: #166534; border: 1.5px solid #4ade80; }
+  .heat-cell strong { font-size: 13px; font-weight: 800; line-height: 1.1; }
+  .heat-cell span { font-size: 9.5px; font-weight: 700; opacity: 0.88; margin-top: 2px; }
+  .heat-act-btn { padding: 5px 8px !important; font-size: 11px !important; border-radius: 8px !important; }
+  .det-table th, .det-table td { padding: 9px 7px !important; font-size: 12px; }
+  @media (max-width: 1024px) { .heat-table { table-layout: auto; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <div>
+    <div class="eyebrow">TORRE DE CONTROLE PREDITIVA (EWMA) · ANTI-RUPTURA EM TEMPO REAL</div>
+    <h1><i class="fa-solid fa-brain" style="color:#1d4ed8;"></i> IA Previsão de Ruptura de Estoque dos Distribuidores</h1>
+    <p>Acompanhe ao vivo o estoque na prateleira de cada distribuidor conforme o consumidor final compra. Antecipe pedidos antes que falte produto para o consumidor!</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+    <select class="form-control" style="width:auto; padding:8px 12px; font-size:12.5px;"
+      onchange="window.location.href='/master/ruptura-ia?loja=' + encodeURIComponent(this.value) + '&risco={{ risco_atual }}'">
+      <option value="">Todas as Lojas / Distribuidores</option>
+      {% for d in distribuidores %}
+        <option value="{{ d.codigo_loja }}" {% if loja_atual == d.codigo_loja %}selected{% endif %}>{{ d.nome_fantasia }} ({{ d.codigo_loja }})</option>
+      {% endfor %}
+    </select>
+    <a href="{{ url_for('pedidos_recebidos_view') }}" class="btn btn-dark"><i class="fa-solid fa-inbox"></i> Pedidos Recebidos</a>
+  </div>
+</div>
+
+<!-- 4 KPIs DE IMPACTO FINANCEIRO PARA DIRETORIA -->
+<div class="kpi-grid">
+  <div class="kpi-card" style="border-left:4px solid #dc2626;">
+    <div class="kpi-top"><span>SKUs em Ruptura / Crítico (&le;7d)</span><span class="kpi-icon rose"><i class="fa-solid fa-fire"></i></span></div>
+    <div class="kpi-val mono" style="color:#dc2626;">{{ kpis_rup.criticos }} SKUs</div>
+    <div class="kpi-desc">{{ kpis_rup.atencao }} em atenção (8–15d) &middot; {{ kpis_rup.saudaveis }} saudáveis</div>
+  </div>
+  <div class="kpi-card" style="background:linear-gradient(135deg,#7f1d1d,#b91c1c); color:#fff;">
+    <div class="kpi-top" style="color:#fecaca;"><span>Receita em Risco (Próx. 15 dias)</span><span class="kpi-icon" style="background:rgba(255,255,255,0.18); color:#fff;"><i class="fa-solid fa-triangle-exclamation"></i></span></div>
+    <div class="kpi-val mono" style="color:#fff;">R$ {{ kpis_rup.receita_risco_15d|moeda }}</div>
+    <div class="kpi-desc" style="color:#fee2e2;">Venda perdida estimada se não repor</div>
+  </div>
+  <div class="kpi-card" style="border-left:4px solid #1d4ed8;">
+    <div class="kpi-top"><span>Cobertura Média da Rede</span><span class="kpi-icon violet"><i class="fa-solid fa-hourglass-half"></i></span></div>
+    <div class="kpi-val mono" style="color:#1d4ed8;">{{ kpis_rup.cobertura_media }} dias</div>
+    <div class="kpi-desc">Meta ideal de segurança: &ge; 20 dias</div>
+  </div>
+  <div class="kpi-card" style="background:linear-gradient(135deg,#07142b,#123166); color:#fff;">
+    <div class="kpi-top" style="color:#dbeafe;"><span>Reposição Sugerida pela IA</span><span class="kpi-icon gold"><i class="fa-solid fa-wand-magic-sparkles"></i></span></div>
+    <div class="kpi-val mono" style="color:#fcd34d;">{{ kpis_rup.reposicao_un|intfmt }} un.</div>
+    <div class="kpi-desc" style="color:#bfdbfe;">Oportunidade B2B imediata: R$ {{ kpis_rup.reposicao_rs|moeda }}</div>
+  </div>
+</div>
+
+<!-- MATRIZ MAPA DE CALOR (DISTRIBUIDOR x SKU) -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2><i class="fa-solid fa-table-cells" style="color:#1d4ed8;"></i> Mapa de Calor de Cobertura — Distribuidor &times; SKU (Dias de Estoque)</h2>
+      <p>Visão de Diretor Geral em 1 segundo: vermelho (&le;7 dias), âmbar (8–15 dias), verde (&gt;15 dias). Clique em qualquer loja ou dispare alerta WhatsApp IA.</p>
+    </div>
+  </div>
+  <div class="table-wrap" style="overflow-x:auto;">
+    <table class="data-table heat-table">
+      <colgroup>
+        <col style="width:17%;">
+        {% for p in produtos %}
+        <col style="width:9.5%;">
+        {% endfor %}
+        <col style="width:10.5%;">
+        <col style="width:15.5%;">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>DISTRIBUIDOR / NÍVEL</th>
+          {% for p in produtos %}
+            <th style="text-align:center;" title="{{ p.sku }} — {{ p.nome }}">
+              <div class="mono" style="color:#0a1931; font-size:10.5px; white-space:nowrap;">{{ p.sku }}</div>
+              <div style="font-size:9.5px; font-weight:600; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ p.nome.split()[0] }}</div>
+            </th>
+          {% endfor %}
+          <th style="text-align:right; white-space:nowrap;">RISCO 15D</th>
+          <th style="text-align:right; white-space:nowrap;">AÇÃO IA</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in matriz_lojas %}
+        <tr>
+          <td>
+            <strong style="font-size:12.5px; display:block; line-height:1.25;">{{ row.loja.nome_fantasia }}</strong>
+            <div style="font-size:10.5px; color:#64748b; margin-top:2px;">
+              <span class="mono" style="color:#d97706; font-weight:700;">{{ row.loja.codigo_loja }}</span> &middot;
+              <span style="color:{{ row.tier.cor }}; font-weight:700;">{{ row.tier.nome }}</span>
+            </div>
+          </td>
+          {% for p in produtos %}
+            {% set sk = row.by_sku.get(p.sku) %}
+            <td style="text-align:center;">
+              {% if sk %}
+              <a href="/master/ruptura-ia?loja={{ row.loja.codigo_loja }}"
+                class="heat-cell {% if sk.risco in ('RUPTURA','CRITICO') %}heat-crit{% elif sk.risco == 'ATENCAO' %}heat-warn{% else %}heat-ok{% endif %}"
+                title="{{ sk.nome }}: Estoque {{ sk.estoque_atual }} un. | Giro {{ sk.vel_dia }}/dia | Previsão ruptura: {{ sk.data_ruptura }}">
+                <strong class="mono">{% if sk.estoque_atual <= 0 %}0 un.{% else %}{{ "%.0f"|format(sk.dias_cobertura) }}d{% endif %}</strong>
+                <span>{{ sk.estoque_atual }} un.</span>
+              </a>
+              {% else %}
+                <span style="color:#94a3b8;">--</span>
+              {% endif %}
+            </td>
+          {% endfor %}
+          <td class="mono" style="text-align:right; font-weight:800; font-size:12px; white-space:nowrap; color:{% if row.receita_risco > 0 %}#dc2626{% else %}#059669{% endif %};">
+            R$ {{ row.receita_risco|moeda }}
+          </td>
+          <td style="text-align:right; white-space:nowrap;">
+            <form method="POST" action="/api/ruptura/alertar-whatsapp" style="display:inline;">
+              <input type="hidden" name="distribuidor_id" value="{{ row.loja.id }}">
+              <button type="submit" class="btn btn-emerald heat-act-btn" title="Enviar Alerta IA no WhatsApp do Distribuidor">
+                <i class="fa-brands fa-whatsapp"></i> Alertar
+              </button>
+            </form>
+            <a href="{{ url_for('portal_loja', dist_id=row.loja.id) }}" class="btn btn-dark heat-act-btn" title="Abrir estoque e gerar pedido IA">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Repor
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      {% if matriz_lojas %}
+      <tfoot>
+        <tr style="background:#f1f5f9; border-top:2px solid #0c2146; font-weight:800; color:#0a1931;">
+          <td colspan="{{ 1 + produtos|length }}">TOTAL RECEITA EM RISCO NA REDE (PRÓX. 15 DIAS)</td>
+          <td class="mono" style="text-align:right; white-space:nowrap; color:#dc2626; font-size:12.5px;">R$ {{ kpis_rup.receita_risco_15d|moeda }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</div>
+
+<!-- GRÁFICO: TOP 10 SKUs MAIS PERTO DA RUPTURA -->
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Top 10 SKUs Mais Próximos de Zerar na Prateleira (Dias de Cobertura)</h2>
+      <p>Barras vermelhas indicam ruptura imediata ou em até 7 dias — prioridade máxima do time comercial.</p>
+    </div>
+  </div>
+  <div class="panel-body" style="height:260px;">
+    <canvas id="chartRupturaDias"></canvas>
+  </div>
+</div>
+
+<!-- FILTROS E TABELA ANALÍTICA COMPLETA -->
+<div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:14px;">
+  {% for rk, lbl in [('TODOS','Todos os SKUs'), ('CRITICOS','Somente Críticos / Ruptura (<=7d)'), ('ATENCAO','Em Atenção (8-15d)'), ('SAUDAVEL','Saudáveis (>15d)')] %}
+    <a href="/master/ruptura-ia?loja={{ loja_atual }}&risco={{ rk }}"
+      class="btn btn-sm {% if risco_atual == rk %}btn-dark{% else %}btn-outline{% endif %}">{{ lbl }}</a>
+  {% endfor %}
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Detalhamento Preditivo por Distribuidor &amp; SKU</h2>
+      <p>Cálculo em tempo real: Estoque Atual = Comprado (B2B) &minus; Vendido ao Consumidor Final (B2C EAN-13).</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table det-table">
+      <thead>
+        <tr>
+          <th>DISTRIBUIDOR</th>
+          <th>SKU / PRODUTO</th>
+          <th style="text-align:right;">COMPRADO B2B</th>
+          <th style="text-align:right;">VENDIDO B2C</th>
+          <th style="text-align:right;">ESTOQUE ATUAL</th>
+          <th style="text-align:right;">GIRO / DIA (IA)</th>
+          <th style="text-align:right;">DURAÇÃO</th>
+          <th>PREVISÃO RUPTURA</th>
+          <th style="text-align:right;">RISCO 15D (R$)</th>
+          <th style="text-align:right;">REPOR IA</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in skus_lista %}
+        <tr {% if s.risco in ('RUPTURA','CRITICO') %}style="background:#fff5f5;"{% elif s.risco == 'ATENCAO' %}style="background:#fffbeb;"{% endif %}>
+          <td><strong>{{ s.distribuidor_nome }}</strong><div class="mono" style="font-size:10.5px; color:#64748b;">{{ s.codigo_loja }} · {{ s.tier_nome }}</div></td>
+          <td><span class="badge slate mono">{{ s.sku }}</span> <strong>{{ s.nome }}</strong></td>
+          <td class="mono" style="text-align:right;">{{ s.comprado_b2b }} un.</td>
+          <td class="mono" style="text-align:right; color:#2563eb; font-weight:700;">-{{ s.vendido_b2c }} un.</td>
+          <td class="mono" style="text-align:right; font-weight:800; color:{% if s.risco in ('RUPTURA','CRITICO') %}#dc2626{% elif s.risco == 'ATENCAO' %}#b45309{% else %}#059669{% endif %};">{{ s.estoque_atual }} un.</td>
+          <td class="mono" style="text-align:right;">{{ "%.2f"|format(s.vel_dia) }}/dia <div style="font-size:10px; color:#64748b;">{{ s.tendencia }}</div></td>
+          <td class="mono" style="text-align:right; font-weight:800;">{% if s.estoque_atual <= 0 %}0d{% else %}{{ "%.1f"|format(s.dias_cobertura) }}d{% endif %}</td>
+          <td class="mono" style="font-weight:700; color:{% if s.risco in ('RUPTURA','CRITICO') %}#b91c1c{% else %}#475569{% endif %};">{{ s.data_ruptura }}</td>
+          <td class="mono" style="text-align:right; font-weight:700; color:#dc2626;">R$ {{ s.receita_risco_15d|moeda }}</td>
+          <td class="mono" style="text-align:right; font-weight:800; color:#1d4ed8;">{% if s.sugestao_ia > 0 %}+{{ s.sugestao_ia }} un.{% else %}OK{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const cr = {{ chart_ruptura|tojson }};
+  new Chart(document.getElementById('chartRupturaDias'), {
+    type: 'bar',
+    data: {
+      labels: cr.labels,
+      datasets: [{
+        label: 'Dias de Estoque Restantes',
+        data: cr.dias,
+        backgroundColor: cr.cores,
+        borderRadius: 8
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { title: { display: true, text: 'Dias até ruptura' }, beginAtZero: true } }
+    }
+  });
+</script>
+{% endblock %}

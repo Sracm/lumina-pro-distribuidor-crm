@@ -1,0 +1,17 @@
+{
+  "name": "Lumina Pro — CRM & Cashback B2B2C Cosméticos",
+  "short_name": "Lumina Pro",
+  "description": "Plataforma B2B & B2C de Cashback para Fábrica de Cosméticos, Distribuidores e Consumidores Finais.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a1931",
+  "theme_color": "#0a1931",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%230b1120'/><text x='50%25' y='58%25' font-size='96' text-anchor='middle' fill='%23f59e0b' font-family='sans-serif' font-weight='bold'>L</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

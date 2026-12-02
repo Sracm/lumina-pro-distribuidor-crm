@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0a1931">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>{% block title %}Lumina Pro{% endblock %} · CRM & Cashback B2B2C</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileMenu()"></div>
+
+  <div class="app-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-gem"><i class="fa-solid fa-sparkles"></i></div>
+        <div class="brand-text">
+          <strong>LUMINA PRO</strong>
+          <span>Cosméticos · CRM B2B2C</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        {% if current_user.perfil == 'MASTER' %}
+          <div class="nav-label">Fábrica (Master)</div>
+          <a href="{{ url_for('dashboard_master') }}" class="nav-link {% if request.path == '/master' %}active{% endif %}">
+            <i class="fa-solid fa-chart-pie"></i> Controle B2B &amp; B2C
+          </a>
+          <a href="{{ url_for('ruptura_ia_view') }}" class="nav-link {% if '/ruptura-ia' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-brain"></i> IA Previsão de Ruptura
+            {% if global_stats.ruptura_criticos and global_stats.ruptura_criticos > 0 %}
+            <span class="nav-badge" style="background:#ef4444; color:#fff;">{{ global_stats.ruptura_criticos }}</span>
+            {% endif %}
+          </a>
+          <a href="{{ url_for('analytics_bi_view') }}" class="nav-link {% if '/analytics' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-trophy"></i> BI Rankings &amp; Cross-Filter
+          </a>
+          <a href="{{ url_for('pedidos_recebidos_view') }}" class="nav-link {% if '/pedidos-recebidos' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-inbox"></i> Pedidos Recebidos
+            {% if global_stats.pedidos_pendentes and global_stats.pedidos_pendentes > 0 %}
+            <span class="nav-badge" style="background:#f59e0b; color:#07142b;">{{ global_stats.pedidos_pendentes }}</span>
+            {% endif %}
+          </a>
+          <a href="{{ url_for('pedidos_b2b_view') }}" class="nav-link {% if '/pedidos-b2b' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-boxes-packing"></i> Pedidos B2B (50un/1k)
+          </a>
+          <a href="{{ url_for('distribuidores_view') }}" class="nav-link {% if '/distribuidores' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-store"></i> Distribuidores &amp; Lojas
+            {% if global_stats.lojas_zeradas > 0 %}
+            <span class="nav-badge" title="Lojas com Estoque Virtual zerado">{{ global_stats.lojas_zeradas }}</span>
+            {% endif %}
+          </a>
+          <a href="{{ url_for('catalogo_view') }}" class="nav-link {% if '/catalogo' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-barcode"></i> Catálogo EAN-13
+          </a>
+          <a href="{{ url_for('auditoria_sql_view') }}" class="nav-link {% if '/auditoria' in request.path %}active{% endif %}">
+            <i class="fa-solid fa-shield-halved"></i> Ledger, WhatsApp &amp; SQL
+          </a>
+        {% endif %}
+
+        <div class="nav-label">Portal do Distribuidor / Loja</div>
+        <a href="{{ url_for('portal_loja') }}" class="nav-link {% if request.path == '/loja' %}active{% endif %}">
+          <i class="fa-solid fa-shop"></i> Painel &amp; Estoque IA
+        </a>
+        <a href="{{ url_for('loja_registrar_venda_view') }}" class="nav-link {% if '/loja/registrar-venda' in request.path %}active{% endif %}">
+          <i class="fa-solid fa-cash-register"></i> Registrar Venda (PDV)
+        </a>
+        <a href="{{ url_for('loja_fazer_pedido_view') }}" class="nav-link {% if '/loja/fazer-pedido' in request.path %}active{% endif %}">
+          <i class="fa-solid fa-cart-shopping"></i> Fazer Pedido (por SKU)
+        </a>
+        <a href="{{ url_for('loja_meus_pedidos_view') }}" class="nav-link {% if '/loja/meus-pedidos' in request.path %}active{% endif %}">
+          <i class="fa-solid fa-list-check"></i> Meus Pedidos (Status)
+        </a>
+        <a href="{{ url_for('analytics_bi_view') }}" class="nav-link {% if '/analytics' in request.path and current_user.perfil != 'MASTER' %}active{% endif %}">
+          <i class="fa-solid fa-chart-column"></i> Rankings BI (Interativo)
+        </a>
+        <div class="nav-label">Ponta Consumidor Final</div>
+        <a href="{{ url_for('app_consumidor') }}" class="nav-link {% if request.path == '/app' %}active{% endif %}">
+          <i class="fa-solid fa-mobile-screen-button"></i> App Consumidor (Scanner)
+        </a>
+      </nav>
+
+      <!-- MINI RESUMO DOIS COFRES NA SIDEBAR -->
+      <div class="sidebar-vault-box">
+        <div style="font-size:10px; font-weight:800; letter-spacing:0.8px; color:#94a3b8; text-transform:uppercase;">
+          <i class="fa-solid fa-vault" style="color:#fbbf24;"></i> Saldos Ao Vivo
+        </div>
+        <div class="vault-line">
+          <span style="color:#cbd5e1;">Fábrica &rarr; Lojas:</span>
+          <strong class="mono" style="color:#fbbf24;">R$ {{ global_stats.cofre1_pendente|moeda }}</strong>
+        </div>
+        <div class="vault-line">
+          <span style="color:#cbd5e1;">Lojas &rarr; Clientes:</span>
+          <strong class="mono" style="color:#34d399;">R$ {{ global_stats.cofre2_pendente|moeda }}</strong>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div style="min-width:0;">
+          <strong style="font-size:12.5px; color:#fff; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ current_user.nome }}</strong>
+          <span style="font-size:10.5px; color:#fbbf24; font-weight:700;">{{ current_user.perfil }}</span>
+        </div>
+        <a href="{{ url_for('logout_view') }}" title="Sair" style="color:#f87171; padding:8px; border-radius:8px; background:rgba(239,68,68,0.12);">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </a>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" onclick="toggleMobileMenu()" aria-label="Menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="page-crumb">
+            Lumina Pro <i class="fa-solid fa-chevron-right" style="font-size:10px; margin:0 5px;"></i>
+            <strong>{% block breadcrumb %}Painel{% endblock %}</strong>
+          </div>
+        </div>
+
+        <!-- TROCA RÁPIDA DE PERFIL PARA IMPRESSIONAR NA DEMONSTRAÇÃO -->
+        <div class="role-switcher" title="Alternar visão instantaneamente (Fábrica / Loja / Consumidor)">
+          <a href="{{ url_for('trocar_perfil', login_alvo='master') }}" class="role-pill {% if current_user.perfil == 'MASTER' %}active{% endif %}">
+            <i class="fa-solid fa-industry"></i><span>Fábrica</span>
+          </a>
+          <a href="{{ url_for('trocar_perfil', login_alvo='barbearia') }}" class="role-pill {% if current_user.perfil == 'DISTRIBUIDOR' %}active{% endif %}">
+            <i class="fa-solid fa-store"></i><span>Distribuidor</span>
+          </a>
+          <a href="{{ url_for('trocar_perfil', login_alvo='jose') }}" class="role-pill {% if current_user.perfil == 'CONSUMIDOR' %}active{% endif %}">
+            <i class="fa-solid fa-qrcode"></i><span>Consumidor</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for cat, msg in messages %}
+              <div class="flash-box {{ cat }}">
+                <i class="fa-solid {% if cat == 'danger' %}fa-shield-exclamation{% elif cat == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-check{% endif %}"></i>
+                <span>{{ msg }}</span>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV (CELULAR / PWA) -->
+  <nav class="mobile-bottom-nav">
+    {% if current_user.perfil == 'MASTER' %}
+      <a href="{{ url_for('dashboard_master') }}" class="mob-tab {% if request.path == '/master' %}active{% endif %}">
+        <i class="fa-solid fa-chart-pie"></i><span>Painel</span>
+      </a>
+      <a href="{{ url_for('ruptura_ia_view') }}" class="mob-tab {% if '/ruptura-ia' in request.path %}active{% endif %}">
+        <i class="fa-solid fa-brain"></i><span>Ruptura IA</span>
+      </a>
+      <a href="{{ url_for('pedidos_recebidos_view') }}" class="mob-tab {% if '/pedidos-recebidos' in request.path %}active{% endif %}">
+        <i class="fa-solid fa-inbox"></i><span>Pedidos</span>
+      </a>
+      <a href="{{ url_for('analytics_bi_view') }}" class="mob-tab {% if '/analytics' in request.path %}active{% endif %}">
+        <i class="fa-solid fa-trophy"></i><span>BI</span>
+      </a>
+    {% elif current_user.perfil == 'DISTRIBUIDOR' %}
+      <a href="{{ url_for('portal_loja') }}" class="mob-tab {% if request.path == '/loja' %}active{% endif %}">
+        <i class="fa-solid fa-store"></i><span>Minha Loja</span>
+      </a>
+      <a href="{{ url_for('loja_fazer_pedido_view') }}" class="mob-tab {% if '/loja/fazer-pedido' in request.path %}active{% endif %}">
+        <i class="fa-solid fa-cart-shopping"></i><span>Pedir SKU</span>
+      </a>
+      <a href="{{ url_for('loja_meus_pedidos_view') }}" class="mob-tab {% if '/loja/meus-pedidos' in request.path %}active{% endif %}">
+        <i class="fa-solid fa-list-check"></i><span>Pedidos</span>
+      </a>
+      <a href="{{ url_for('ruptura_ia_view') }}" class="mob-tab {% if '/ruptura-ia' in request.path %}active{% endif %}">
+        <i class="fa-solid fa-brain"></i><span>Ruptura IA</span>
+      </a>
+    {% else %}
+      <a href="{{ url_for('app_consumidor') }}" class="mob-tab active">
+        <i class="fa-solid fa-barcode"></i><span>Escanear</span>
+      </a>
+      <a href="#minhasCarteiras" class="mob-tab">
+        <i class="fa-solid fa-wallet"></i><span>Carteiras</span>
+      </a>
+      <a href="{{ url_for('trocar_perfil', login_alvo='barbearia') }}" class="mob-tab">
+        <i class="fa-solid fa-store"></i><span>Ver Loja</span>
+      </a>
+      <a href="{{ url_for('trocar_perfil', login_alvo='master') }}" class="mob-tab">
+        <i class="fa-solid fa-industry"></i><span>Fábrica</span>
+      </a>
+    {% endif %}
+  </nav>
+
+  <script>
+    function toggleMobileMenu() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sidebarOverlay').classList.toggle('open');
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+    }
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
