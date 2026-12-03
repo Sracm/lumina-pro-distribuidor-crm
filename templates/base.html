@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=2">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -27,6 +27,9 @@
           <strong>LUMINA PRO</strong>
           <span>Cosméticos · CRM B2B2C</span>
         </div>
+        <button type="button" class="sidebar-collapse-btn" onclick="toggleSidebar()" title="Retrair guia lateral">
+          <i class="fa-solid fa-angles-left"></i>
+        </button>
       </div>
 
       <nav class="sidebar-nav">
@@ -119,8 +122,8 @@
     <div class="main-area">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="menu-btn" onclick="toggleMobileMenu()" aria-label="Menu">
-            <i class="fa-solid fa-bars"></i>
+          <button type="button" class="menu-btn" id="btnToggleSidebarTop" onclick="toggleSidebar()" title="Retrair / Mostrar guia lateral" aria-label="Retrair ou mostrar menu lateral">
+            <i class="fa-solid fa-bars" id="icoToggleSidebar"></i>
           </button>
           <div class="page-crumb">
             Lumina Pro <i class="fa-solid fa-chevron-right" style="font-size:10px; margin:0 5px;"></i>
@@ -208,6 +211,40 @@
       document.getElementById('sidebar').classList.toggle('open');
       document.getElementById('sidebarOverlay').classList.toggle('open');
     }
+
+    function atualizarIconeSidebar() {
+      const ico = document.getElementById('icoToggleSidebar');
+      const btn = document.getElementById('btnToggleSidebarTop');
+      const col = document.body.classList.contains('sidebar-collapsed');
+      if (ico) {
+        ico.className = col ? 'fa-solid fa-bars' : 'fa-solid fa-bars-staggered';
+      }
+      if (btn) {
+        btn.title = col ? 'Mostrar guia lateral' : 'Retrair guia lateral';
+      }
+    }
+
+    function toggleSidebar() {
+      if (window.innerWidth <= 960) {
+        toggleMobileMenu();
+        return;
+      }
+      document.body.classList.toggle('sidebar-collapsed');
+      const col = document.body.classList.contains('sidebar-collapsed');
+      try { localStorage.setItem('lumina_sidebar_collapsed', col ? '1' : '0'); } catch(e) {}
+      atualizarIconeSidebar();
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
+    }
+
+    (function initSidebarState() {
+      try {
+        if (window.innerWidth > 960 && localStorage.getItem('lumina_sidebar_collapsed') === '1') {
+          document.body.classList.add('sidebar-collapsed');
+        }
+      } catch(e) {}
+      atualizarIconeSidebar();
+    })();
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/service-worker.js').catch(() => {});
     }
